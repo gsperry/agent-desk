@@ -196,9 +196,13 @@ h3 {
 }
 
 .hero .command {
-  max-width: 34rem;
+  max-width: 36rem;
   margin: 0 auto;
   text-align: left;
+}
+
+.hero-alt {
+  margin: 0.7rem 0 0;
 }
 
 .shot.phone {

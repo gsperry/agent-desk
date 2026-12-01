@@ -54,10 +54,11 @@
           <a class="button primary" href="#install">Install</a>
           <a class="button" href="https://github.com/gsperry/agent-desk">View on GitHub</a>
         </div>
-        <div class="command" role="group" aria-label="Install command">
-          <code><span class="prompt">$</span> brew install gsperry/tap/agent-desk</code>
-          <button type="button" class="copy" data-copy="brew install gsperry/tap/agent-desk">Copy</button>
+        <div class="command" role="group" aria-label="Install the macOS app">
+          <code><span class="prompt">$</span> brew install --cask gsperry/tap/agent-desk-app</code>
+          <button type="button" class="copy" data-copy="brew install --cask gsperry/tap/agent-desk-app">Copy</button>
         </div>
+        <p class="small hero-alt">The macOS app. For the command, on macOS or Linux: <code>brew install gsperry/tap/agent-desk</code></p>
       </div>
       <figure class="shot hero-shot">
         <figcaption>A waiting agent answered with one click, then followed live</figcaption>
@@ -233,19 +234,17 @@
             <li>Sessions agent-manager already runs appear at once. Conversations you started with a plain <code>claude</code> are under All conversations; resume one to continue it as a session.</li>
           </ol>
         </div>
-        <pre class="terminal"><code><span class="out"># the command, which opens in your browser</span>
+        <pre class="terminal"><code><span class="out"># the macOS app</span>
+<span class="prompt">$</span> brew install --cask gsperry/tap/agent-desk-app
+
+<span class="out"># or the command, on macOS or Linux, which opens in your browser</span>
 <span class="prompt">$</span> brew install gsperry/tap/agent-desk
 <span class="prompt">$</span> agent-desk
 
-<span class="out"># or try it first on made-up sessions</span>
-<span class="prompt">$</span> agent-desk --demo
-
-<span class="out"># or the macOS app (trust the tap's cask once)</span>
-<span class="prompt">$</span> brew tap gsperry/tap
-<span class="prompt">$</span> brew trust --cask gsperry/tap/agent-desk-app
-<span class="prompt">$</span> brew install --cask gsperry/tap/agent-desk-app</code></pre>
+<span class="out"># or try the command first on made-up sessions</span>
+<span class="prompt">$</span> agent-desk --demo</code></pre>
       </div>
-      <p class="small">The command opens Agent Desk in your browser; the app runs it in its own window. <a href="https://github.com/gsperry/agent-desk/releases">Releases</a> have the command for each platform and the macOS app, signed and notarized, for Apple silicon and Intel. To build from source (Go 1.27 and Node 24), see the <a href="https://github.com/gsperry/agent-desk#install">README</a>. Status: early, built and used on macOS; CI also builds and tests on Linux.</p>
+      <p class="small">The app runs Agent Desk in its own window, with notifications and a count of sessions that need you in the dock and menu bar; the command opens it in your browser. Homebrew adds the tap and trusts what you name; an older Homebrew may ask you to run <code>brew trust --cask gsperry/tap/agent-desk-app</code> first. <a href="https://github.com/gsperry/agent-desk/releases">Releases</a> have the command for each platform and the macOS app, signed and notarized, for Apple silicon and Intel. To build from source (Go 1.27 and Node 24), see the <a href="https://github.com/gsperry/agent-desk#install">README</a>. Status: early, built and used on macOS; CI also builds and tests on Linux.</p>
     </section>
   </main>
 
