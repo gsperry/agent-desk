@@ -5,7 +5,9 @@
 // agent-<id>.jsonl, with agent-<id>.meta.json naming the parent tool call.
 // Background agents report completion to the parent as a task-notification
 // carrying that tool call's id; foreground agents return their result
-// directly.
+// directly. A subagent another subagent started (parentAgentId in its meta)
+// reports to that subagent's transcript instead. Since 2.1.332 the meta also
+// says finished: true once a subagent has ended.
 package agents
 
 import (
@@ -17,6 +19,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gsperry/agent-desk/internal/transcript"
@@ -76,6 +79,12 @@ type meta struct {
 	ToolUseID         string `json:"toolUseId"`
 	SpawnDepth        int    `json:"spawnDepth"`
 	PickedEffortModel string `json:"pickedEffortModel"`
+	// ParentAgentID is the subagent that started this one, when it was not
+	// the main agent.
+	ParentAgentID string `json:"parentAgentId"`
+	// Finished is set once the subagent has ended; older versions leave it
+	// out.
+	Finished bool `json:"finished"`
 }
 
 // List returns the conversation's subagents, newest first, with a status
@@ -101,6 +110,9 @@ func List(conversationPath string, parent []transcript.Item) ([]Agent, error) {
 		toolUse[id] = m.ToolUseID
 	}
 	statuses := statusesOf(parent, toolUse)
+	// nested holds, per subagent that started others, the outcomes its own
+	// transcript records for them.
+	nested := map[string]map[string]string{}
 	agents := make([]Agent, 0, len(metas))
 	for _, f := range files {
 		m, ok := metas[f]
@@ -110,7 +122,20 @@ func List(conversationPath string, parent []transcript.Item) ([]Agent, error) {
 		id := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(f), "agent-"), ".meta.json")
 		a := Agent{ID: id, ToolUseID: m.ToolUseID, Type: m.AgentType, Description: m.Description, Depth: m.SpawnDepth, Model: m.PickedEffortModel}
 		a.Status = statuses[m.ToolUseID]
-		if a.Status == "" {
+		if a.Status == "" && m.ParentAgentID != "" && validID.MatchString(m.ParentAgentID) {
+			st, ok := nested[m.ParentAgentID]
+			if !ok {
+				st = nestedStatuses(filepath.Join(Dir(conversationPath), "agent-"+m.ParentAgentID+".jsonl"), toolUse)
+				nested[m.ParentAgentID] = st
+			}
+			a.Status = st[m.ToolUseID]
+		}
+		switch {
+		case a.Status != "":
+		case m.Finished:
+			// Ended with no outcome on record where Agent Desk reads.
+			a.Status = StatusCompleted
+		default:
 			a.Status = StatusRunning
 		}
 		jsonl := strings.TrimSuffix(f, ".meta.json") + ".jsonl"
@@ -277,6 +302,44 @@ func firstTimestamp(path string) string {
 	return ""
 }
 
+// nestedCache keeps the outcomes read from a subagent's transcript for the
+// subagents it started, until the file or the set of subagents changes.
+var nestedCache = struct {
+	sync.Mutex
+	m map[string]nestedEntry
+}{m: map[string]nestedEntry{}}
+
+type nestedEntry struct {
+	size     int64
+	modTime  time.Time
+	agents   int
+	statuses map[string]string
+}
+
+// nestedStatuses reads the outcomes a subagent's transcript records for the
+// subagents it started, the same way the main transcript is read.
+func nestedStatuses(path string, toolUse map[string]string) map[string]string {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil
+	}
+	nestedCache.Lock()
+	e, ok := nestedCache.m[path]
+	nestedCache.Unlock()
+	if ok && e.size == info.Size() && e.modTime.Equal(info.ModTime()) && e.agents == len(toolUse) {
+		return e.statuses
+	}
+	items, err := parseFile(path)
+	if err != nil {
+		return nil
+	}
+	st := statusesOf(items, toolUse)
+	nestedCache.Lock()
+	nestedCache.m[path] = nestedEntry{size: info.Size(), modTime: info.ModTime(), agents: len(toolUse), statuses: st}
+	nestedCache.Unlock()
+	return st
+}
+
 // maxItems caps a subagent transcript sent to the browser.
 const maxItems = 3000
 
@@ -285,10 +348,26 @@ func Transcript(conversationPath, id string) ([]transcript.Item, error) {
 	if !validID.MatchString(id) {
 		return nil, ErrNotFound
 	}
-	f, err := os.Open(filepath.Join(Dir(conversationPath), "agent-"+id+".jsonl"))
+	items, err := parseFile(filepath.Join(Dir(conversationPath), "agent-"+id+".jsonl"))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, ErrNotFound
 	}
+	if err != nil {
+		return nil, err
+	}
+	if len(items) > maxItems {
+		items = items[len(items)-maxItems:]
+	}
+	if items == nil {
+		items = []transcript.Item{}
+	}
+	return items, nil
+}
+
+// parseFile parses a whole subagent transcript, leaving a last line still
+// being written for the next read.
+func parseFile(path string) ([]transcript.Item, error) {
+	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
@@ -308,12 +387,6 @@ func Transcript(conversationPath, id string) ([]transcript.Item, error) {
 		if err != nil {
 			break
 		}
-	}
-	if len(items) > maxItems {
-		items = items[len(items)-maxItems:]
-	}
-	if items == nil {
-		items = []transcript.Item{}
 	}
 	return items, nil
 }
