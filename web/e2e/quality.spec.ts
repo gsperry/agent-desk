@@ -27,7 +27,13 @@ test('settings change the theme, font size and width, and persist', async ({ pag
   await dialog.getByRole('button', { name: 'Larger text' }).click()
   await dialog.getByRole('radio', { name: 'Wide' }).click()
   const root = page.locator('html')
-  await expect(root).toHaveAttribute('data-theme', 'dark')
+  // Dark shows the dark theme, Ember unless another is picked.
+  await expect(root).toHaveAttribute('data-theme', 'ember')
+  await expect(root).toHaveAttribute('data-mode', 'dark')
+  await dialog.getByRole('radiogroup', { name: 'Dark theme' }).getByRole('radio', { name: 'Graphite' }).click()
+  await expect(root).toHaveAttribute('data-theme', 'graphite')
+  const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())
+  expect(await bg()).toBe('#1c1c1c')
   const vars = () =>
     page.evaluate(() => {
       const s = document.documentElement.style
@@ -35,8 +41,25 @@ test('settings change the theme, font size and width, and persist', async ({ pag
     })
   expect(await vars()).toEqual(['17px', '60rem'])
   await page.reload()
-  await expect(root).toHaveAttribute('data-theme', 'dark')
+  await expect(root).toHaveAttribute('data-theme', 'graphite')
   expect(await vars()).toEqual(['17px', '60rem'])
+})
+
+test('the saved theme is applied before the app starts, and System follows the system', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await open(page, 'a0000009')
+  const root = page.locator('html')
+  await expect(root).toHaveAttribute('data-theme', 'ember')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(root).toHaveAttribute('data-theme', 'paper')
+  await expect(root).toHaveAttribute('data-mode', 'light')
+  // The theme script sets the attributes from saved prefs before any app code runs.
+  await page.evaluate(() => {
+    localStorage.setItem('agent-desk:view', JSON.stringify({ v: 2, theme: 'light', lightTheme: 'classic' }))
+  })
+  await page.route('**/assets/*.js', (route) => route.abort())
+  await page.reload()
+  await expect(root).toHaveAttribute('data-theme', 'classic')
 })
 
 test('collapse defaults decide how tool calls start', async ({ page }) => {

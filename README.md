@@ -147,7 +147,7 @@ Agent Desk answers by pressing keys through agent-manager's tmux server (`tmux -
 
 - **Search:** the box at the top of the sidebar (or `/`) searches every Claude session's transcript: prompts, replies, thinking, tool input and tool output. Click a result to see it in context, then open the session.
 - **Files:** inline code that names a file, and the Open button on file tools, open the file in VS Code at the right line (`code -g path:line`). Relative paths resolve against the session's directory. If `code` is not on your PATH, run "Shell Command: Install 'code' command in PATH" in VS Code.
-- **Settings** (gear in the sidebar): theme (system, light or dark), font size, reading width, and whether each kind of tool call and thinking starts expanded or collapsed.
+- **Settings** (gear in the sidebar): theme (system, light or dark, with a light theme, Paper or Classic, and a dark theme, Ember, Graphite or Slate), font size, reading width, and whether each kind of tool call and thinking starts expanded or collapsed.
 
 ## Remote access
 

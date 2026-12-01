@@ -28,11 +28,17 @@ export function StyledTerminal({ sessionId, read }: Props) {
       scrollback: 0,
       fontSize: 12,
       fontFamily: style.getPropertyValue('--font-mono').trim() || 'ui-monospace, Menlo, monospace',
-      theme: { background: style.getPropertyValue('--surface').trim() || '#f6f7f9', foreground: style.getPropertyValue('--text').trim() || '#1f2328' },
+      theme: terminalTheme(),
     })
     t.open(box.current)
     term.current = t
+    // The terminal draws its own colors, so a theme change is passed on.
+    const watch = new MutationObserver(() => {
+      t.options.theme = terminalTheme()
+    })
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     return () => {
+      watch.disconnect()
       t.dispose()
       term.current = null
     }
@@ -75,4 +81,10 @@ export function StyledTerminal({ sessionId, read }: Props) {
       {message && <p className="live-message">{message}</p>}
     </div>
   )
+}
+
+// terminalTheme is the theme's surface and text colors for xterm.
+function terminalTheme() {
+  const style = getComputedStyle(document.documentElement)
+  return { background: style.getPropertyValue('--surface').trim() || '#ede9e2', foreground: style.getPropertyValue('--text').trim() || '#2b2621' }
 }

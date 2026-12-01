@@ -1,4 +1,5 @@
 import type { Order } from './sidebar'
+import { darkThemes, defaultDarkTheme, defaultLightTheme, lightThemes, type DarkTheme, type LightTheme } from './themes'
 
 export type Theme = 'system' | 'light' | 'dark'
 export type Width = 'narrow' | 'medium' | 'wide' | 'full'
@@ -8,7 +9,11 @@ export type EditsOpen = Open | 'auto'
 export type ToolCategory = 'edits' | 'bash' | 'read' | 'agents' | 'other'
 
 export interface ViewPrefs {
+  // theme is the mode: follow the system, or always light or dark.
   theme: Theme
+  // lightTheme and darkTheme are the palettes for each mode.
+  lightTheme: LightTheme
+  darkTheme: DarkTheme
   fontSize: number
   width: Width
   // stats shows the computer's load, memory, swap and disk in the sidebar.
@@ -29,6 +34,8 @@ export interface ViewPrefs {
 
 export const defaultViewPrefs: ViewPrefs = {
   theme: 'system',
+  lightTheme: defaultLightTheme,
+  darkTheme: defaultDarkTheme,
   fontSize: 15,
   width: 'full',
   stats: true,
@@ -69,6 +76,8 @@ export function sanitize(raw: unknown): ViewPrefs {
   const size = typeof r.fontSize === 'number' && Number.isFinite(r.fontSize) ? Math.round(r.fontSize) : d.fontSize
   return {
     theme: oneOf(r.theme, ['system', 'light', 'dark'] as const, d.theme),
+    lightTheme: oneOf(r.lightTheme, lightThemes.map((t) => t.id), d.lightTheme),
+    darkTheme: oneOf(r.darkTheme, darkThemes.map((t) => t.id), d.darkTheme),
     fontSize: Math.min(fontSizes.max, Math.max(fontSizes.min, size)),
     width: r.v === savedVersion ? oneOf(r.width, ['narrow', 'medium', 'wide', 'full'] as const, d.width) : d.width,
     stats: typeof r.stats === 'boolean' ? r.stats : d.stats,
