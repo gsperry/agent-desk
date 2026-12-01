@@ -22,15 +22,27 @@ Status: early. Built and used on macOS (Apple Silicon); CI also builds and tests
 
 ## Install
 
-With Homebrew, on macOS or Linux:
+### macOS app
+
+```sh
+brew install --cask gsperry/tap/agent-desk-app
+```
+
+Signed and notarized, for Apple silicon and Intel, macOS 13 or later. Homebrew adds the tap, trusts the cask you name and installs agent-manager and tmux with it; `brew upgrade --cask agent-desk-app` updates it. An older Homebrew may ask you to run `brew trust --cask gsperry/tap/agent-desk-app` first. Or download `Agent-Desk_<version>_macos.zip` from the [releases](https://github.com/gsperry/agent-desk/releases).
+
+It is Agent Desk in its own window, with native notifications, a count of sessions that need you on the dock icon and in the menu bar, and Control-Option-A to bring it forward. Closing the window hides it; quit from the menu bar or with ⌘Q, which leaves every agent running. Its server logs to `~/Library/Logs/Agent Desk/server.log`. Settings → Desktop app → "Start at login, in the background" keeps remote access and notifications running after a restart.
+
+### Command (macOS or Linux)
 
 ```sh
 brew install gsperry/tap/agent-desk
+agent-desk          # opens Agent Desk in your browser
+agent-desk --demo   # or try it on made-up sessions
 ```
 
-It installs agent-manager and tmux with it; `brew upgrade` updates it. The [releases](https://github.com/gsperry/agent-desk/releases) also have the command for each platform as a tarball, with checksums.
+It installs agent-manager and tmux with it; `brew upgrade` updates it. The [releases](https://github.com/gsperry/agent-desk/releases) also have the command for each platform as a tarball, with checksums. Run either the app or `agent-desk`; if both run, remote access moves to whichever is left when the other stops.
 
-Or build from source:
+### From source
 
 ```sh
 git clone https://github.com/gsperry/agent-desk
@@ -39,21 +51,7 @@ make build
 install -m 0755 bin/agent-desk ~/.local/bin/agent-desk   # or any directory on your PATH
 ```
 
-To update a source build, pull and repeat the last two commands.
-
-### Desktop app (macOS)
-
-The app is signed and notarized, for Apple silicon and Intel, macOS 13 or later. Homebrew asks you to trust casks from third-party taps once:
-
-```sh
-brew tap gsperry/tap
-brew trust --cask gsperry/tap/agent-desk-app
-brew install --cask gsperry/tap/agent-desk-app
-```
-
-Or download `Agent-Desk_<version>_macos.zip` from the [releases](https://github.com/gsperry/agent-desk/releases). It is Agent Desk in its own window, with native notifications, a count of sessions that need you on the dock icon and in the menu bar, and Control-Option-A to bring it forward. Closing the window hides it; quit from the menu bar or with ⌘Q, which leaves every agent running. Its server logs to `~/Library/Logs/Agent Desk/server.log`. Settings → Desktop app → "Start at login, in the background" keeps remote access and notifications running after a restart. Run either the app or `agent-desk` from a terminal; if both run, remote access moves to whichever is left when the other stops.
-
-To build it yourself, `make desktop` builds `desktop/target/release/bundle/macos/Agent Desk.app` (it needs Rust and the Tauri CLI: `cargo install tauri-cli --version "^2"`).
+To update a source build, pull and repeat the last two commands. `make desktop` builds the app as `desktop/target/release/bundle/macos/Agent Desk.app` (it needs Rust and the Tauri CLI: `cargo install tauri-cli --version "^2"`).
 
 ## Run
 
