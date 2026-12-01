@@ -1,10 +1,60 @@
+/* Theme tokens. Each theme sets every color below; data-theme on the root
+   picks one (public/theme.js before the page draws, the app after), and
+   data-mode says whether it is light or dark. Paper is the fallback.
+   src/model/themes.test.ts checks every theme's contrast. */
 :root {
   --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --reading-width: 46rem;
   --font-size: 15px;
-  color-scheme: light dark;
 
+  font-family: var(--font-ui);
+  font-size: var(--font-size);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Paper: warm off-white, dark brown text, a clay accent. */
+:root,
+:root[data-theme='paper'] {
+  color-scheme: light;
+  --bg: #faf8f4;
+  --bg-side: #f3f0ea;
+  --surface: #ede9e2;
+  --surface-2: #e3ded5;
+  --border: #d8d1c6;
+  --text: #2b2621;
+  --dim: #5e564c;
+  --subtle: #6b6358;
+  --accent: #a34f2a;
+  --accent-fill: #a34f2a;
+  --on-accent: #ffffff;
+  --card: #fffdf9;
+  --code-bg: #f3efe8;
+
+  --working: #8f5f00;
+  --waiting: #7046ad;
+  --finished: #3b7526;
+  --idle: #857c71;
+  --error: #b3372a;
+  --on-status: #ffffff;
+
+  --add-bg: #e7f1df;
+  --add-fg: #2f6b1d;
+  --del-bg: #f8e6e1;
+  --del-fg: #a8362a;
+
+  --ok: #2f6b1d;
+  --warn: #855600;
+  --warn-bg: #fbf1dc;
+  --error-bg: #f8e6e1;
+  --info-bg: #f0ebe2;
+}
+
+/* Classic: cool white with a blue accent. */
+:root[data-theme='classic'] {
+  color-scheme: light;
   --bg: #ffffff;
   --bg-side: #f6f7f9;
   --surface: #f1f3f5;
@@ -22,28 +72,96 @@
   --working: #b5651d;
   --waiting: #7a52b8;
   --finished: #3f7f2a;
-  --idle: #8b949e;
+  --idle: #808892;
   --error: #c0392b;
+  --on-status: #ffffff;
 
   --add-bg: #e6f4ea;
-  --add-fg: #1a7f37;
+  --add-fg: #187733;
   --del-bg: #fdecec;
   --del-fg: #c0392b;
 
-  --ok: #1a7f37;
+  --ok: #187733;
   --warn: #9a6700;
   --warn-bg: #fff8e5;
   --error-bg: #fdecec;
   --info-bg: #eef4fb;
-
-  font-family: var(--font-ui);
-  font-size: var(--font-size);
-  color: var(--text);
-  background: var(--bg);
-  -webkit-font-smoothing: antialiased;
 }
 
-:root[data-theme='dark'] {
+/* Ember: warm browns, cream text, a clay accent. */
+:root[data-theme='ember'] {
+  color-scheme: dark;
+  --bg: #1f1c19;
+  --bg-side: #1a1815;
+  --surface: #2a2622;
+  --surface-2: #35302b;
+  --border: #4d463f;
+  --text: #ebe4da;
+  --dim: #b5ab9e;
+  --subtle: #998f82;
+  --accent: #e0916a;
+  --accent-fill: #a5532f;
+  --on-accent: #ffffff;
+  --card: #252220;
+  --code-bg: #262220;
+
+  --working: #d8bb55;
+  --waiting: #c4a6ea;
+  --finished: #a3c785;
+  --idle: #8a8177;
+  --error: #ec8072;
+  --on-status: #1f1c19;
+
+  --add-bg: #22301c;
+  --add-fg: #a3c785;
+  --del-bg: #3d211d;
+  --del-fg: #ec9184;
+
+  --ok: #a3c785;
+  --warn: #e0b55a;
+  --warn-bg: #322819;
+  --error-bg: #3d211d;
+  --info-bg: #2b2620;
+}
+
+/* Graphite: neutral grays with a muted blue accent. */
+:root[data-theme='graphite'] {
+  color-scheme: dark;
+  --bg: #1c1c1c;
+  --bg-side: #171717;
+  --surface: #262626;
+  --surface-2: #303030;
+  --border: #454545;
+  --text: #dedede;
+  --dim: #ababab;
+  --subtle: #949494;
+  --accent: #74abe0;
+  --accent-fill: #2f6aa3;
+  --on-accent: #ffffff;
+  --card: #212121;
+  --code-bg: #222222;
+
+  --working: #e39a52;
+  --waiting: #b9a0e6;
+  --finished: #94c47c;
+  --idle: #858585;
+  --error: #e87d7d;
+  --on-status: #1c1c1c;
+
+  --add-bg: #1d2e1f;
+  --add-fg: #94c47c;
+  --del-bg: #3a1f1f;
+  --del-fg: #e68c8c;
+
+  --ok: #94c47c;
+  --warn: #dcb24f;
+  --warn-bg: #2d2717;
+  --error-bg: #3a1f1f;
+  --info-bg: #1f2733;
+}
+
+/* Slate: the blue-gray dark Agent Desk started with. */
+:root[data-theme='slate'] {
   color-scheme: dark;
   --bg: #181a1f;
   --bg-side: #1d2026;
@@ -64,6 +182,7 @@
   --finished: #92c47a;
   --idle: #7d8592;
   --error: #e57878;
+  --on-status: #181a1f;
 
   --add-bg: #17301d;
   --add-fg: #92c47a;
@@ -77,59 +196,14 @@
   --info-bg: #182333;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #181a1f;
-    --bg-side: #1d2026;
-    --surface: #23272e;
-    --surface-2: #2c3139;
-    --border: #454c58;
-    --text: #d9dee6;
-    --dim: #a7afba;
-    --subtle: #8b939f;
-    --accent: #7cb0e6;
-  --accent-fill: #3b6ea5;
-  --on-accent: #ffffff;
-  --card: #1f2228;
-    --code-bg: #1f2228;
-
-    --working: #e3954d;
-    --waiting: #b89be3;
-    --finished: #92c47a;
-    --idle: #7d8592;
-    --error: #e57878;
-
-    --add-bg: #17301d;
-    --add-fg: #92c47a;
-    --del-bg: #3a1c1c;
-    --del-fg: #e08a8a;
-
-    --ok: #92c47a;
-    --warn: #dcb24f;
-    --warn-bg: #2e2715;
-    --error-bg: #3a1c1c;
-    --info-bg: #182333;
-  }
-
-  :root:not([data-theme='light']) .shiki,
-  :root:not([data-theme='light']) .shiki span {
-    color: var(--shiki-dark) !important;
-  }
-}
-
-:root[data-theme='dark'] .shiki,
-:root[data-theme='dark'] .shiki span {
-  color: var(--shiki-dark) !important;
-}
-
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-
 .shiki,
 .shiki span {
   color: var(--shiki-light);
+}
+
+:root[data-mode='dark'] .shiki,
+:root[data-mode='dark'] .shiki span {
+  color: var(--shiki-dark) !important;
 }
 
 * {
@@ -310,7 +384,7 @@ pre {
   padding: 0 0.35rem;
   border-radius: 0.6rem;
   background: var(--waiting);
-  color: #fff;
+  color: var(--on-status);
   font-size: 0.68rem;
   text-align: center;
   letter-spacing: 0;
@@ -2527,7 +2601,7 @@ mark {
 .mic-button.listening {
   border-color: var(--accent);
   background: var(--accent-fill);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .mic-button.listening svg {

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { defaultSnippets, validName, type Snippet } from '../model/snippets'
 import { newRule, ruleStatuses, type Rule, type RuleStatus } from '../model/rules'
 import type { SummarySettings } from '../model/summaries'
+import { darkThemes, lightThemes, type DarkTheme, type LightTheme } from '../model/themes'
 import { useRemote } from '../remote-context'
 import { RemoteAccess, type RemoteSettings, type RemoteStatus } from './RemoteAccess'
 import type { Template } from '../model/templates'
@@ -32,7 +33,20 @@ interface Props {
   onClose: () => void
 }
 
-function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  titles,
+  onChange,
+}: {
+  label: string
+  value: T
+  options: [T, string][]
+  // titles describe options on hover.
+  titles?: Partial<Record<T, string>>
+  onChange: (v: T) => void
+}) {
   return (
     <div className="setting">
       <span className="setting-label">{label}</span>
@@ -44,6 +58,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
             role="radio"
             aria-checked={v === value}
             className={v === value ? 'active' : undefined}
+            title={titles?.[v]}
             onClick={() => {
               onChange(v)
             }}
@@ -107,6 +122,24 @@ export function Settings({ prefs, onChange, snippets, onSnippets, templates, onT
             ]}
             onChange={(theme) => {
               set({ theme })
+            }}
+          />
+          <Segmented<LightTheme>
+            label="Light theme"
+            value={prefs.lightTheme}
+            options={lightThemes.map((t) => [t.id, t.name])}
+            titles={Object.fromEntries(lightThemes.map((t) => [t.id, t.note]))}
+            onChange={(lightTheme) => {
+              set({ lightTheme })
+            }}
+          />
+          <Segmented<DarkTheme>
+            label="Dark theme"
+            value={prefs.darkTheme}
+            options={darkThemes.map((t) => [t.id, t.name])}
+            titles={Object.fromEntries(darkThemes.map((t) => [t.id, t.note]))}
+            onChange={(darkTheme) => {
+              set({ darkTheme })
             }}
           />
           <div className="setting">

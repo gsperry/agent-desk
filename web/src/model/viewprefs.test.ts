@@ -27,6 +27,11 @@ describe('sanitize', () => {
     expect(sanitize({ fontSize: Number.NaN }).fontSize).toBe(15)
   })
 
+  it('keeps known themes and defaults unknown ones', () => {
+    expect(sanitize({ lightTheme: 'classic', darkTheme: 'graphite' })).toMatchObject({ lightTheme: 'classic', darkTheme: 'graphite' })
+    expect(sanitize({ lightTheme: 'ember', darkTheme: 'neon' })).toMatchObject({ lightTheme: 'paper', darkTheme: 'ember' })
+  })
+
   it('drops a width saved before widths were saved only on change', () => {
     const old = sanitize({ theme: 'dark', width: 'medium' })
     expect(old.width).toBe(defaultViewPrefs.width)

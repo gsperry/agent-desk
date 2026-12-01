@@ -26,6 +26,7 @@ import { loadSnippets, saveSnippets, type Snippet } from './model/snippets'
 import { loadTemplates, saveTemplates, upsertTemplate, type Template } from './model/templates'
 import { defaultSummaries, takeLegacySummaries, type SummarySettings } from './model/summaries'
 import { directorySuggestions, resumeDefaults, spawnDefaults } from './model/spawn'
+import { resolveTheme } from './model/themes'
 import { loadViewPrefs, saveViewPrefs, widths, type ViewPrefs } from './model/viewprefs'
 import { Store, useStore } from './store'
 import type { Answer, Conversation, Project, SessionAction, SpawnRequest, SpeechStatus, SubAgent } from './types'
@@ -222,10 +223,24 @@ function Desk({ token }: { token: string }) {
   useEffect(() => {
     if (viewPrefs !== loadedPrefs.current) saveViewPrefs(localStorage, viewPrefs)
     const root = document.documentElement
-    if (viewPrefs.theme === 'system') delete root.dataset.theme
-    else root.dataset.theme = viewPrefs.theme
     root.style.setProperty('--font-size', `${String(viewPrefs.fontSize)}px`)
     root.style.setProperty('--reading-width', widths[viewPrefs.width])
+  }, [viewPrefs])
+
+  // The theme follows the reader's choice, and the system's light or dark
+  // setting while the mode is System.
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => {
+      const { id, mode } = resolveTheme(viewPrefs, query.matches)
+      document.documentElement.dataset.theme = id
+      document.documentElement.dataset.mode = mode
+    }
+    apply()
+    query.addEventListener('change', apply)
+    return () => {
+      query.removeEventListener('change', apply)
+    }
   }, [viewPrefs])
 
   const sessions = useMemo(() => data.sessions?.sessions ?? [], [data.sessions])

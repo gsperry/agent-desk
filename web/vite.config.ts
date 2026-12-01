@@ -20,5 +20,7 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    // The theme tests read the palettes from the stylesheet.
+    css: { include: [/styles\.css/] },
   },
 })
