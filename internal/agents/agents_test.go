@@ -262,3 +262,68 @@ func TestActive(t *testing.T) {
 		t.Errorf("no subagents = %d", got)
 	}
 }
+
+// A subagent another subagent started reports to that subagent's
+// transcript, not the main one; and a meta that says finished is not left
+// running. The meta files are in the shape Claude Code 2.1.332 writes
+// (parentAgentId, finished), with made-up values.
+func TestNestedSubagents(t *testing.T) {
+	conv := filepath.Join(t.TempDir(), "projects", "p", "conv-2.jsonl")
+	write(t, conv, "")
+	dir := Dir(conv)
+	line := func(uuid string) string {
+		return `{"type":"user","uuid":"` + uuid + `","timestamp":"2026-11-30T10:00:00Z","isSidechain":true,"message":{"content":"go"}}` + "\n"
+	}
+	// lead was started by the main agent and started three of its own.
+	write(t, filepath.Join(dir, "agent-lead.meta.json"), `{"agentType":"general-purpose","description":"Lead","toolUseId":"main-call","spawnDepth":1,"finished":true}`)
+	write(t, filepath.Join(dir, "agent-lead.jsonl"), line("l0")+strings.Join([]string{
+		call("n-done", true), result("n-done", true, false), notification("n-done", "completed"),
+		call("n-failed", true), result("n-failed", true, false), notification("n-failed", "failed"),
+		call("n-open", true), result("n-open", true, false),
+	}, "\n")+"\n")
+	for _, n := range []struct{ id, call, finished string }{
+		{"done", "n-done", `,"finished":true`},
+		{"failed", "n-failed", `,"finished":true`},
+		{"open", "n-open", ``},
+		{"quiet", "n-quiet", `,"finished":true`},
+	} {
+		write(t, filepath.Join(dir, "agent-"+n.id+".meta.json"), `{"agentType":"Explore","description":"`+n.id+`","toolUseId":"`+n.call+`","spawnDepth":2,"parentAgentId":"lead","isFork":false`+n.finished+`}`)
+		write(t, filepath.Join(dir, "agent-"+n.id+".jsonl"), line("s-"+n.id))
+	}
+	// The main transcript knows only the lead's call, and has no outcome for
+	// it; its meta says finished.
+	agents, err := List(conv, parse(t, call("main-call", true), result("main-call", true, false)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, a := range agents {
+		got[a.ID] = a.Status
+	}
+	want := map[string]string{"lead": StatusCompleted, "done": StatusCompleted, "failed": StatusFailed, "open": StatusRunning, "quiet": StatusCompleted}
+	for id, w := range want {
+		if got[id] != w {
+			t.Errorf("%s: %q, want %q", id, got[id], w)
+		}
+	}
+	// A notification the lead receives later is picked up.
+	f, err := os.OpenFile(filepath.Join(dir, "agent-lead.jsonl"), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteString(notification("n-open", "completed") + "\n"); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	later := time.Now().Add(time.Second)
+	_ = os.Chtimes(filepath.Join(dir, "agent-lead.jsonl"), later, later)
+	agents, err = List(conv, parse(t, call("main-call", true), result("main-call", true, false)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range agents {
+		if a.ID == "open" && a.Status != StatusCompleted {
+			t.Fatalf("open after its notification: %q", a.Status)
+		}
+	}
+}
