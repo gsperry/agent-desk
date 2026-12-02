@@ -95,3 +95,18 @@ test('groups are created and deleted', async ({ page }) => {
   await page.getByRole('dialog', { name: 'Delete group e2e-group?' }).getByRole('button', { name: 'Delete group' }).click()
   await expect(heading).toBeHidden()
 })
+
+test('text fields keep what is typed: no autocorrect, capitalization or spell check', async ({ page }) => {
+  const asTyped = async (field: ReturnType<Page['locator']>) => {
+    await expect(field).toHaveAttribute('autocorrect', 'off')
+    await expect(field).toHaveAttribute('autocapitalize', 'off')
+    await expect(field).toHaveAttribute('spellcheck', 'false')
+  }
+  await open(page, 'a0000001')
+  await asTyped(page.getByRole('textbox', { name: /Reply to/ }))
+  await nav(page).getByRole('button', { name: 'New session', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'New session' })
+  await dialog.getByRole('button', { name: /Model and effort/ }).click()
+  for (const label of ['Model', 'Effort', 'First prompt']) await asTyped(dialog.getByLabel(label, { exact: true }))
+  await asTyped(dialog.getByPlaceholder('/path/to/project'))
+})

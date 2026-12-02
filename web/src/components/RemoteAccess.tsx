@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { levelLabels, type RemoteLevel } from '../remote-context'
 import { cloudflaredIngress } from '../model/remote'
+import { asTyped } from './asTyped'
 
 export type RemoteVia = 'tailscale' | 'cloudflare'
 
@@ -170,6 +171,7 @@ export function RemoteAccess({ load, save, speech }: Props) {
         <label className="field">
           <span>Allowed Tailscale logins</span>
           <input
+            {...asTyped}
             value={logins}
             placeholder="you@example.com"
             onChange={(e) => {
@@ -183,6 +185,7 @@ export function RemoteAccess({ load, save, speech }: Props) {
             <label className="field">
               <span>Cloudflare team name</span>
               <input
+                {...asTyped}
                 value={team}
                 placeholder="your-team"
                 onChange={(e) => {
@@ -193,6 +196,7 @@ export function RemoteAccess({ load, save, speech }: Props) {
             <label className="field">
               <span>Access audience (AUD) tag</span>
               <input
+                {...asTyped}
                 value={form.cloudflareAud ?? ''}
                 placeholder="From the Access application's overview"
                 onChange={(e) => {
@@ -204,6 +208,7 @@ export function RemoteAccess({ load, save, speech }: Props) {
           <label className="field">
             <span>Allowed emails</span>
             <input
+              {...asTyped}
               value={emails}
               placeholder="you@example.com"
               onChange={(e) => {
@@ -217,6 +222,7 @@ export function RemoteAccess({ load, save, speech }: Props) {
         <label className="field">
           <span>Host name remote devices use</span>
           <input
+            {...asTyped}
             value={form.host}
             placeholder={via === 'tailscale' ? 'your-mac.tail1234.ts.net' : 'desk.example.com'}
             onChange={(e) => {
@@ -228,6 +234,7 @@ export function RemoteAccess({ load, save, speech }: Props) {
           <label className="field remote-port">
             <span>Local port</span>
             <input
+              {...asTyped}
               type="number"
               value={form.port}
               onChange={(e) => {

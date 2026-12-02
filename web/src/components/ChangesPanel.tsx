@@ -3,6 +3,7 @@ import { patchRows, type DiffRow } from '../model/diff'
 import { composeReview, loadComments, saveComments, type ReviewComment } from '../model/review'
 import type { ChangedFile, Changes } from '../types'
 import { enterAction, insertNewline, isTouch, nativeNewline } from '../model/compose'
+import { asTyped } from './asTyped'
 
 interface Props {
   sessionId: string
@@ -228,6 +229,7 @@ function FileDiff({ file, comments, draft, onPick, onDraft, onAdd, onCancel, onR
                   <tr className="review-draft">
                     <td colSpan={4}>
                       <textarea
+                        {...asTyped}
                         autoFocus
                         rows={2}
                         aria-label="Review comment"

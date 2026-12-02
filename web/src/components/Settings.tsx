@@ -13,6 +13,7 @@ import { desktopInvoke } from '../notify'
 import { desktopDictate } from '../dictate'
 import { StartAtLogin } from './StartAtLogin'
 import type { SpeechStatus } from '../types'
+import { asTyped } from './asTyped'
 
 interface Props {
   prefs: ViewPrefs
@@ -288,6 +289,7 @@ export function Settings({ prefs, onChange, snippets, onSnippets, templates, onT
           {snippets.map((sn, i) => (
             <div key={i} className="snippet-edit">
               <input
+                {...asTyped}
                 aria-label="Snippet name"
                 value={sn.name}
                 className={validName(sn.name) ? undefined : 'invalid'}
@@ -296,6 +298,7 @@ export function Settings({ prefs, onChange, snippets, onSnippets, templates, onT
                 }}
               />
               <textarea
+                {...asTyped}
                 aria-label="Snippet text"
                 rows={2}
                 value={sn.text}
@@ -351,6 +354,7 @@ export function Settings({ prefs, onChange, snippets, onSnippets, templates, onT
                   }}
                 />
                 <input
+                  {...asTyped}
                   aria-label="Rule name"
                   value={r.name}
                   onChange={(e) => {
@@ -371,6 +375,7 @@ export function Settings({ prefs, onChange, snippets, onSnippets, templates, onT
               <div className="rule-line">
                 <span className="muted">When a session matching</span>
                 <input
+                  {...asTyped}
                   aria-label="Match"
                   placeholder="any session"
                   value={r.match}
@@ -403,6 +408,7 @@ export function Settings({ prefs, onChange, snippets, onSnippets, templates, onT
                 Notify me
               </label>
               <textarea
+                {...asTyped}
                 aria-label="Suggested reply"
                 rows={2}
                 placeholder="Suggested reply (optional). {session}, {branch}, {project} and {directory} are filled in."
@@ -477,6 +483,7 @@ export function Settings({ prefs, onChange, snippets, onSnippets, templates, onT
           <label className="field summary-model">
             <span>Model</span>
             <input
+              {...asTyped}
               value={summaries.model}
               placeholder="haiku"
               onChange={(e) => {

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Answer, Screen } from '../types'
 import { StyledTerminal } from './StyledTerminal'
+import { asTyped } from './asTyped'
 
 interface Props {
   sessionId: string
@@ -239,6 +240,7 @@ export function LivePane({ sessionId, read, answer, readStyled, onClose, screenO
               {/* A textarea so long answers wrap and the box grows; the
                   answer is still one line, since Enter submits it. */}
               <textarea
+                {...asTyped}
                 ref={answerBox}
                 rows={1}
                 aria-label="Your answer"
