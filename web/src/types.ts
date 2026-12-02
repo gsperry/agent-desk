@@ -163,6 +163,8 @@ export interface SpawnOptions {
   defaultTool: string
   worktreeDefault: boolean
   groups: GroupView[]
+  // home is the folder ~/ stands for.
+  home?: string
 }
 
 export interface SpawnRequest {

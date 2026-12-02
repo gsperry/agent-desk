@@ -38,6 +38,8 @@ type Sessions interface {
 type Manager struct {
 	Sessions Sessions
 	Backend  Backend
+	// Home is the folder ~/ stands for; empty is the user's home.
+	Home string
 
 	mu sync.Mutex
 	// resuming holds conversations being reopened, which the session list
@@ -72,6 +74,9 @@ type Options struct {
 	DefaultTool     string          `json:"defaultTool"`
 	WorktreeDefault bool            `json:"worktreeDefault"`
 	Groups          []hub.GroupView `json:"groups"`
+	// Home is the folder ~/ stands for, so the form can show paths under
+	// it as ~/….
+	Home string `json:"home,omitempty"`
 }
 
 const reasonInvalid send.Reason = "invalid"
@@ -86,7 +91,8 @@ func (m *Manager) Options(ctx context.Context) (Options, error) {
 		return Options{}, err
 	}
 	tools, def, wt := am.OfferedTools(settings)
-	return Options{Tools: tools, DefaultTool: def, WorktreeDefault: wt, Groups: m.Sessions.State().Groups}, nil
+	home, _ := m.home()
+	return Options{Tools: tools, DefaultTool: def, WorktreeDefault: wt, Groups: m.Sessions.State().Groups, Home: home}, nil
 }
 
 const (
@@ -138,7 +144,7 @@ func (m *Manager) Spawn(ctx context.Context, r am.SpawnRequest) (am.Session, err
 	if err := m.checkResume(&r); err != nil {
 		return am.Session{}, err
 	}
-	dir, err := existingDir(r.Directory)
+	dir, err := m.existingDir(r.Directory)
 	if err != nil {
 		return am.Session{}, err
 	}
@@ -187,14 +193,14 @@ func (m *Manager) checkResume(r *am.SpawnRequest) error {
 	return nil
 }
 
-func existingDir(p string) (string, error) {
+func (m *Manager) existingDir(p string) (string, error) {
 	p = strings.TrimSpace(p)
 	if strings.ContainsFunc(p, unicode.IsControl) {
 		return "", refuse("The directory path holds control characters.")
 	}
-	if strings.HasPrefix(p, "~/") {
-		if home, err := os.UserHomeDir(); err == nil {
-			p = filepath.Join(home, p[2:])
+	if p == "~" || strings.HasPrefix(p, "~/") {
+		if home, err := m.home(); err == nil {
+			p = filepath.Join(home, strings.TrimPrefix(strings.TrimPrefix(p, "~"), "/"))
 		}
 	}
 	if !filepath.IsAbs(p) {
@@ -299,7 +305,7 @@ func (m *Manager) CreateGroup(ctx context.Context, g Group) error {
 		return refuse("Group %q already exists.", g.Path)
 	}
 	if g.Directory != "" {
-		dir, err := existingDir(g.Directory)
+		dir, err := m.existingDir(g.Directory)
 		if err != nil {
 			return err
 		}

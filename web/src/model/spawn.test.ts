@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SessionView } from '../types'
-import { directorySuggestions, formProblem, resumeDefaults, spawnDefaults } from './spawn'
+import { directoryChoices, directorySuggestions, formProblem, listedFolder, resumeDefaults, spawnDefaults, tilde } from './spawn'
 
 const s = (dir: string, root: string, kind: 'repo' | 'dir' | 'group' = 'repo', archived = false): SessionView => ({
   id: dir,
@@ -68,5 +68,41 @@ describe('resume', () => {
     [{ tool: 'codex' }, 'Only Claude Code'],
   ])('refuses %j', (over, want) => {
     expect(formProblem({ ...resumeDefaults('c1', '/src/api'), ...over })).toContain(want)
+  })
+})
+
+describe('directory field', () => {
+  const home = '/Users/dev'
+  it.each([
+    ['/Users/dev/Projects/api', '~/Projects/api'],
+    ['/Users/dev', '~/'],
+    ['/Users/developer/x', '/Users/developer/x'],
+    ['/tmp/x', '/tmp/x'],
+  ])('tilde(%s) = %s', (path, want) => {
+    expect(tilde(path, home)).toBe(want)
+    expect(tilde(path, home + '/')).toBe(want)
+  })
+
+  it('leaves paths alone without a home', () => {
+    expect(tilde('/Users/dev/x', undefined)).toBe('/Users/dev/x')
+  })
+
+  it.each([
+    ['~/', '~/'],
+    ['~/Pro', '~/'],
+    ['~/Projects/', '~/Projects/'],
+    ['~/Projects/ag', '~/Projects/'],
+    ['/Users/dev/Projects/', '/Users/dev/Projects/'],
+    ['/', '/'],
+    ['Projects', null],
+    ['', null],
+  ])('listedFolder(%j) = %j', (typed, want) => {
+    expect(listedFolder(typed)).toBe(want)
+  })
+
+  it('offers the typed folder\'s subfolders first, then known folders, as ~/ under home', () => {
+    const known = ['/Users/dev/Projects/api', '/srv/site', '/Users/dev/Projects/web']
+    expect(directoryChoices(known, '~/Projects/', ['api', 'cli'], home)).toEqual(['~/Projects/api', '~/Projects/cli', '/srv/site', '~/Projects/web'])
+    expect(directoryChoices(known, null, [], home)).toEqual(['~/Projects/api', '/srv/site', '~/Projects/web'])
   })
 })

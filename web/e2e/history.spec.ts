@@ -95,7 +95,7 @@ test('a session template fills the new session form', async ({ page }) => {
 
   await nav.getByRole('button', { name: 'New session', exact: true }).click()
   dialog = page.getByRole('dialog', { name: 'New session' })
-  await expect(dialog.getByPlaceholder('/path/to/project')).toHaveValue('')
+  await expect(dialog.getByPlaceholder('/path/to/project')).toHaveValue('~/')
   await dialog.getByLabel('Template').selectOption('test-run')
   await expect(dialog.getByPlaceholder('/path/to/project')).toHaveValue('/tmp')
   await expect(dialog.getByLabel('First prompt')).toHaveValue('Run the tests and report.')
