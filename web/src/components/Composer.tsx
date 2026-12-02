@@ -177,7 +177,9 @@ export function Composer({ session, connected, insideSession, asking, onSend, pa
               ? 'Listening…'
               : session.status === 'waiting' && asking !== false
                 ? 'Answer the question above first'
-                : `Reply to ${session.name}`
+                : session.status === 'interrupted'
+                  ? 'Interrupted. Tell the agent what to do instead.'
+                  : `Reply to ${session.name}`
           }
           aria-label={`Reply to ${session.name}`}
           aria-controls={suggestions.length > 0 ? 'slash-menu' : undefined}

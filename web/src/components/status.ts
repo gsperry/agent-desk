@@ -2,6 +2,7 @@
 export const statusGlyph: Record<string, string> = {
   working: '◐',
   waiting: '◆',
+  interrupted: '◇',
   finished: '●',
   errored: '✕',
   idle: '○',
