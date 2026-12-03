@@ -133,6 +133,7 @@ func run(o options) error {
 		return err
 	}
 	poller.Activity = transcriptActivity(transcripts.Locator)
+	poller.Interrupted = transcriptInterrupted(transcripts.Locator)
 	searcher := &search.Searcher{Sessions: poller, Locator: transcripts.Locator}
 	pastes, err := pasteStore(o.fixtures)
 	if err != nil {
@@ -370,6 +371,19 @@ func fixtureHome(fixtures string) string {
 		return ""
 	}
 	return filepath.Join(fixtures, "home")
+}
+
+// transcriptInterrupted reports a Claude session whose transcript ends in
+// an interrupt.
+func transcriptInterrupted(l *locate.Locator) func(context.Context, am.Session) bool {
+	interrupts := &hub.Interrupts{}
+	return func(ctx context.Context, s am.Session) bool {
+		if s.Tool != "claude" || s.AgentSessionID == "" {
+			return false
+		}
+		path, err := l.Find(ctx, s.AgentSessionID, s.Environment)
+		return err == nil && interrupts.Ended(path)
+	}
 }
 
 // newTranscripts reads Claude's transcripts, or <fixtures>/claude in

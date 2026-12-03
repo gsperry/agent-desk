@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Notebook } from '../model/pins'
+import { asTyped } from './asTyped'
 
 interface Props {
   notebook: Notebook
@@ -36,6 +37,7 @@ export function NotesPanel({ notebook, onChange, onClose }: Props) {
         <label className="field">
           <span>Note</span>
           <textarea
+            {...asTyped}
             rows={6}
             value={notebook.note}
             placeholder="Anything to remember about this conversation. Kept in this browser."

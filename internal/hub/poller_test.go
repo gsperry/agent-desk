@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -205,5 +206,19 @@ func TestActivity(t *testing.T) {
 	st := p.State()
 	if st.Sessions[0].LastActivity != "2026-11-10T11:00:00Z" || st.Sessions[1].LastActivity != "" {
 		t.Fatalf("activity %q %q", st.Sessions[0].LastActivity, st.Sessions[1].LastActivity)
+	}
+}
+
+// Only a session agent-manager reports working can read interrupted.
+func TestInterruptedStatus(t *testing.T) {
+	p := newPoller(&fakeClient{snap: snapshot("working", "working", "finished", "waiting")})
+	p.Interrupted = func(_ context.Context, s am.Session) bool { return s.ID != "b" }
+	p.Poll(context.Background())
+	var got []string
+	for _, s := range p.State().Sessions {
+		got = append(got, s.Status)
+	}
+	if want := "interrupted,working,finished,waiting"; strings.Join(got, ",") != want {
+		t.Fatalf("statuses = %v, want %s", got, want)
 	}
 }

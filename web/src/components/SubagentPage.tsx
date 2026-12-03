@@ -9,6 +9,7 @@ import { Transcript } from './Transcript'
 import { ConfirmDialog } from './Dialog'
 import { MicButton } from './MicButton'
 import { useDictation } from '../dictate'
+import { asTyped } from './asTyped'
 
 interface Props {
   sessionId: string
@@ -193,6 +194,7 @@ function MessageBox({ type, send, onSent }: { type: string; send: (text: string)
       }}
     >
       <textarea
+        {...asTyped}
         ref={box}
         rows={2}
         aria-label={`Message the subagent`}

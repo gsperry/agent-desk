@@ -7,6 +7,7 @@ import { PinsContext, pinsFor, useNotebook } from '../pins-context'
 import { NotesPanel } from './NotesPanel'
 import { Transcript } from './Transcript'
 import { can, useRemote } from '../remote-context'
+import { asTyped } from './asTyped'
 
 interface ListProps {
   load: () => Promise<{ data?: Conversation[]; error?: string }>
@@ -44,6 +45,7 @@ export function HistoryList({ load, owners, onOpen }: ListProps) {
         </div>
         <div className="session-sub">
           <input
+            {...asTyped}
             className="history-filter"
             type="search"
             placeholder="Filter by title, prompt, directory or branch"

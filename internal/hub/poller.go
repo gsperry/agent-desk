@@ -27,6 +27,10 @@ type Poller struct {
 	// Activity reports when a session's transcript last changed. Nil leaves
 	// LastActivity empty.
 	Activity func(ctx context.Context, s am.Session) (time.Time, bool)
+	// Interrupted reports a working Claude session whose turn the user
+	// interrupted, so its status reads interrupted. Nil leaves statuses as
+	// agent-manager reports them.
+	Interrupted func(ctx context.Context, s am.Session) bool
 
 	mu      sync.Mutex
 	state   State
@@ -170,6 +174,9 @@ func (p *Poller) build(ctx context.Context) State {
 			if t, ok := p.Activity(ctx, s); ok {
 				v.LastActivity = t.UTC().Format(time.RFC3339)
 			}
+		}
+		if v.Status == "working" && p.Interrupted != nil && p.Interrupted(ctx, s) {
+			v.Status = StatusInterrupted
 		}
 		st.Sessions = append(st.Sessions, v)
 	}

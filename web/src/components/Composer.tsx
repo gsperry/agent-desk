@@ -7,6 +7,7 @@ import { useSnippets } from '../snippets-context'
 import { useDictation } from '../dictate'
 import { MicButton } from './MicButton'
 import type { SessionView, SlashCommand } from '../types'
+import { asTyped } from './asTyped'
 
 const mac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 // touch is fixed per page load: on a phone Enter adds a line and Send sends.
@@ -169,6 +170,7 @@ export function Composer({ session, connected, insideSession, asking, onSend, pa
       )}
       <div className="composer-box">
         <textarea
+          {...asTyped}
           ref={area}
           value={text}
           rows={1}
@@ -177,7 +179,9 @@ export function Composer({ session, connected, insideSession, asking, onSend, pa
               ? 'Listening…'
               : session.status === 'waiting' && asking !== false
                 ? 'Answer the question above first'
-                : `Reply to ${session.name}`
+                : session.status === 'interrupted'
+                  ? 'Interrupted. Tell the agent what to do instead.'
+                  : `Reply to ${session.name}`
           }
           aria-label={`Reply to ${session.name}`}
           aria-controls={suggestions.length > 0 ? 'slash-menu' : undefined}

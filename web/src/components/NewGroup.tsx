@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Dialog } from './Dialog'
+import { asTyped } from './asTyped'
 
 interface Props {
   directories: string[]
@@ -46,6 +47,7 @@ export function NewGroup({ directories, create, onClose }: Props) {
         <label className="field">
           <span>Name</span>
           <input
+            {...asTyped}
             autoFocus
             value={path}
             placeholder="backend/api, with / for nesting"
@@ -57,6 +59,7 @@ export function NewGroup({ directories, create, onClose }: Props) {
         <label className="field">
           <span>Default directory</span>
           <input
+            {...asTyped}
             list="group-directories"
             value={directory}
             placeholder="Optional"

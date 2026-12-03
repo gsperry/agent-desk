@@ -1,6 +1,8 @@
 // Mirrors of the backend JSON (internal/hub and internal/transcript).
 
-export type Status = 'starting' | 'working' | 'waiting' | 'finished' | 'idle' | 'errored' | 'dead'
+// interrupted is Agent Desk's own: a working Claude session whose turn the
+// user interrupted, now waiting at its prompt for what to do instead.
+export type Status = 'starting' | 'working' | 'waiting' | 'interrupted' | 'finished' | 'idle' | 'errored' | 'dead'
 
 export interface Project {
   key: string

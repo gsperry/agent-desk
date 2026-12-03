@@ -4,6 +4,7 @@ import { applyTemplate, templateFrom, type Template } from '../model/templates'
 import type { SessionView, SpawnOptions, SpawnRequest } from '../types'
 import { Dialog } from './Dialog'
 import { enterAction, insertNewline, isTouch, nativeNewline } from '../model/compose'
+import { asTyped } from './asTyped'
 
 interface Props {
   initial: SpawnRequest
@@ -116,6 +117,7 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
           {templateName !== null && (
             <span className="template-name">
               <input
+                {...asTyped}
                 aria-label="Template name"
                 placeholder="Template name"
                 value={templateName}
@@ -191,6 +193,7 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
         <label className="field">
           <span>Directory</span>
           <input
+            {...asTyped}
             list="directories"
             readOnly={resuming && Boolean(initial.directory)}
             value={form.directory}
@@ -210,6 +213,7 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
         <label className="field">
           <span>Name</span>
           <input
+            {...asTyped}
             value={form.name}
             placeholder="Left empty, the agent names it"
             autoFocus={Boolean(form.directory) && form.directory !== '~/'}
@@ -268,6 +272,7 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
         <label className="field">
           <span>First prompt</span>
           <textarea
+            {...asTyped}
             rows={4}
             value={form.prompt}
             placeholder={resuming ? 'Optional. Sent once the conversation reopens.' : 'Optional. The agent starts on it right away.'}
@@ -301,6 +306,7 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
             <label className="field">
               <span>Model</span>
               <input
+                {...asTyped}
                 value={form.model}
                 placeholder="CLI default"
                 onChange={(e) => {
@@ -311,6 +317,7 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
             <label className="field">
               <span>Effort</span>
               <input
+                {...asTyped}
                 value={form.effort}
                 placeholder="CLI default"
                 onChange={(e) => {
