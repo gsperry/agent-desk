@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { formProblem } from '../model/spawn'
+import { useEffect, useRef, useState } from 'react'
+import { directoryChoices, formProblem, listedFolder } from '../model/spawn'
 import { applyTemplate, templateFrom, type Template } from '../model/templates'
 import type { SessionView, SpawnOptions, SpawnRequest } from '../types'
 import { Dialog } from './Dialog'
@@ -17,10 +17,29 @@ interface Props {
   resumeTitle?: string
   templates: Template[]
   onSaveTemplate: (t: Template) => void
+  // listDirs lists the folders in a directory under home; absent on a
+  // remote device, which gets only the folders sessions use.
+  listDirs?: (path: string) => Promise<string[]>
 }
 
-export function NewSession({ initial, directories, loadOptions, spawn, onStarted, onClose, resumeTitle, templates, onSaveTemplate }: Props) {
-  const [form, setForm] = useState<SpawnRequest>(initial)
+// listDelay waits for typing to pause before a folder is listed.
+const listDelay = 150
+
+export function NewSession({ initial, directories, loadOptions, spawn, onStarted, onClose, resumeTitle, templates, onSaveTemplate, listDirs }: Props) {
+  // Most sessions start under the home folder, so an empty directory
+  // starts as ~/.
+  const [form, setForm] = useState<SpawnRequest>(() => (initial.directory || initial.resume ? initial : { ...initial, directory: '~/' }))
+  const [listing, setListing] = useState<{ folder: string; dirs: string[] } | null>(null)
+  // When the form opens at ~/, the directory has the focus with the cursor
+  // after it, ready for the rest of the path. Later focus behaves as usual,
+  // so tabbing in still selects the whole path.
+  const directoryBox = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const box = directoryBox.current
+    if (!box || box.readOnly || box.value !== '~/') return
+    box.focus()
+    box.setSelectionRange(box.value.length, box.value.length)
+  }, [])
   const [options, setOptions] = useState<SpawnOptions | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -42,6 +61,23 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
       live = false
     }
   }, [loadOptions])
+
+  // The folder being typed is listed, so its subfolders are offered.
+  const folder = listedFolder(form.directory)
+  useEffect(() => {
+    if (!listDirs || folder === null || listing?.folder === folder) return
+    let live = true
+    const t = setTimeout(() => {
+      void listDirs(folder).then((dirs) => {
+        if (live) setListing({ folder, dirs })
+      })
+    }, listDelay)
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+  }, [listDirs, folder, listing?.folder])
+  const choices = directoryChoices(directories, listing?.folder === folder ? folder : null, listing?.dirs ?? [], options?.home)
 
   const set = (p: Partial<SpawnRequest>) => {
     setForm((f) => ({ ...f, ...p }))
@@ -162,13 +198,14 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
             readOnly={resuming && Boolean(initial.directory)}
             value={form.directory}
             placeholder="/path/to/project"
+            ref={directoryBox}
             autoFocus={!form.directory}
             onChange={(e) => {
               set({ directory: e.target.value })
             }}
           />
           <datalist id="directories">
-            {directories.map((d) => (
+            {choices.map((d) => (
               <option key={d} value={d} />
             ))}
           </datalist>
@@ -179,7 +216,7 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
             {...asTyped}
             value={form.name}
             placeholder="Left empty, the agent names it"
-            autoFocus={Boolean(form.directory)}
+            autoFocus={Boolean(form.directory) && form.directory !== '~/'}
             onChange={(e) => {
               set({ name: e.target.value })
             }}

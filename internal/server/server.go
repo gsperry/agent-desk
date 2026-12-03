@@ -194,6 +194,8 @@ type Lifecycle interface {
 	Act(ctx context.Context, id string, a manage.Action) error
 	CreateGroup(ctx context.Context, g manage.Group) error
 	DeleteGroup(ctx context.Context, path string) error
+	// Subdirs lists the folders in a directory under the home folder.
+	Subdirs(dir string) ([]string, error)
 }
 
 type Searcher interface {
@@ -325,6 +327,7 @@ func (s *Server) routes() {
 	s.route("GET /api/usage", remote.NeedRead, s.usage)
 	s.route("GET /api/overview", remote.NeedRead, s.overview)
 	s.route("GET /api/spawn-options", remote.NeedManage, s.spawnOptions)
+	s.route("GET /api/dirs", remote.NeedLocal, s.subdirs)
 	s.route("POST /api/sessions", remote.NeedManage, s.spawn)
 	s.route("POST /api/sessions/{id}/action", remote.NeedManage, s.action)
 	s.route("POST /api/groups", remote.NeedManage, s.createGroup)
@@ -794,6 +797,17 @@ func (s *Server) spawnOptions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, opts)
+}
+
+// subdirs lists the folders in ?path, for the new session form's
+// directory field. Desk only: a remote device sees the folders sessions
+// already use, not the disk.
+func (s *Server) subdirs(w http.ResponseWriter, r *http.Request) {
+	names, err := s.cfg.Lifecycle.Subdirs(r.URL.Query().Get("path"))
+	if writeRefusal(w, err) {
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"dirs": names})
 }
 
 func (s *Server) spawn(w http.ResponseWriter, r *http.Request) {

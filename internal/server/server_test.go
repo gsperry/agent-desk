@@ -212,6 +212,13 @@ func (f *fakeLifecycle) DeleteGroup(_ context.Context, path string) error {
 	return f.err
 }
 
+func (f *fakeLifecycle) Subdirs(dir string) ([]string, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return []string{"api", "web"}, nil
+}
+
 type fakeChanges struct{}
 
 func (fakeChanges) Changes(_ context.Context, id, mode string) (changes.Changes, error) {
@@ -1004,6 +1011,18 @@ func TestSummarySettingsRoutes(t *testing.T) {
 	}
 	if rec := do("POST", `{"enabled":true,"model":"bad model!"}`); rec.Code != 409 {
 		t.Fatalf("bad model: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestSubdirsRoute(t *testing.T) {
+	s := newTestServer(t, Config{})
+	req := httptest.NewRequest("GET", "/api/dirs?path=~/Projects/", nil)
+	req.Host = "127.0.0.1:7317"
+	req.Header.Set("Authorization", "Bearer "+testToken)
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	if rec.Code != 200 || rec.Body.String() != "{\"dirs\":[\"api\",\"web\"]}\n" {
+		t.Fatalf("status %d body %q", rec.Code, rec.Body.String())
 	}
 }
 

@@ -96,6 +96,22 @@ test('groups are created and deleted', async ({ page }) => {
   await expect(heading).toBeHidden()
 })
 
+test('the directory starts at ~/ and offers the folders in what is typed', async ({ page }) => {
+  await open(page, 'a0000001')
+  await nav(page).getByRole('button', { name: 'New session', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'New session' })
+  const dir = dialog.getByPlaceholder('/path/to/project')
+  await expect(dir).toHaveValue('~/')
+  const options = () => dialog.locator('datalist#directories option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value))
+  // Fixture mode's home holds Projects and Documents; hidden folders and
+  // files are left out.
+  await expect.poll(options).toEqual(expect.arrayContaining(['~/Documents', '~/Projects']))
+  await dir.fill('~/Projects/')
+  await expect.poll(options).toEqual(expect.arrayContaining(['~/Projects/agent-desk', '~/Projects/api-server', '~/Projects/web-client']))
+  await dir.fill('~/Projects/ag')
+  await expect.poll(options).toEqual(expect.arrayContaining(['~/Projects/agent-desk']))
+})
+
 test('text fields keep what is typed: no autocorrect, capitalization or spell check', async ({ page }) => {
   const asTyped = async (field: ReturnType<Page['locator']>) => {
     await expect(field).toHaveAttribute('autocorrect', 'off')

@@ -31,7 +31,7 @@ import { loadViewPrefs, saveViewPrefs, widths, type ViewPrefs } from './model/vi
 import { Store, useStore } from './store'
 import type { Answer, Conversation, Project, SessionAction, SpawnRequest, SpeechStatus, SubAgent } from './types'
 import { SnippetsContext } from './snippets-context'
-import { RemoteContext, localInfo, useRemote, type RemoteInfo, type RemoteLevel } from './remote-context'
+import { RemoteContext, can, localInfo, useRemote, type RemoteInfo, type RemoteLevel } from './remote-context'
 import type { RemoteSettings } from './components/RemoteAccess'
 import { ViewPrefsContext } from './viewprefs-context'
 import { desktopInvoke, setBadge } from './notify'
@@ -352,6 +352,7 @@ function Desk({ token }: { token: string }) {
   const answer = useCallback((id: string, a: Answer) => store.answer(id, a), [store])
   const interrupt = useCallback((id: string) => store.interrupt(id), [store])
   const loadOptions = useCallback(() => store.spawnOptions(), [store])
+  const listDirs = useCallback((path: string) => store.subdirs(path), [store])
   // The open session's subagents, shared by its view, the sidebar and the
   // subagent page.
   const [agents, setAgents] = useState<{ sessionId: string; list: SubAgent[] } | null>(null)
@@ -708,6 +709,7 @@ function Desk({ token }: { token: string }) {
                 setTemplates((list) => upsertTemplate(list, t))
               }}
               directories={directories}
+              listDirs={can(remoteInfo, 'local') ? listDirs : undefined}
               loadOptions={loadOptions}
               spawn={spawn}
               onStarted={(id) => {

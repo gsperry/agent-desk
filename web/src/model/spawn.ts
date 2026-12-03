@@ -16,6 +16,41 @@ export function directorySuggestions(sessions: SessionView[], groups: GroupView[
   return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([d]) => d)
 }
 
+// tilde writes a path under home as ~/…, the way it is usually typed.
+export function tilde(path: string, home: string | undefined): string {
+  if (!home) return path
+  const h = home.replace(/\/+$/, '')
+  if (path === h) return '~/'
+  return path.startsWith(h + '/') ? '~' + path.slice(h.length) : path
+}
+
+// listedFolder is the folder whose subfolders to offer while a directory
+// is typed: everything up to the last slash, when the path starts with ~/
+// or /. Typing "~/Pro" lists ~/, and "~/Projects/" lists ~/Projects/.
+export function listedFolder(typed: string): string | null {
+  const t = typed.trim()
+  if (!t.startsWith('~/') && !t.startsWith('/')) return null
+  return t.slice(0, t.lastIndexOf('/') + 1)
+}
+
+// directoryChoices is what the directory field offers: the subfolders of
+// the folder being typed, then the folders sessions and groups use, all
+// written with ~/ under home, without repeats.
+export function directoryChoices(known: string[], folder: string | null, subdirs: string[], home: string | undefined): string[] {
+  const out: string[] = []
+  const seen = new Set<string>()
+  const add = (d: string) => {
+    const v = tilde(d, home)
+    if (!seen.has(v)) {
+      seen.add(v)
+      out.push(v)
+    }
+  }
+  if (folder !== null) for (const name of subdirs) add(folder + name)
+  for (const d of known) add(d)
+  return out
+}
+
 // spawnDefaults prefills the form from where it was opened: a project group
 // gives its directory, an agent-manager group its path and directory.
 export function spawnDefaults(project: Project | null, tool: string, worktree: boolean): SpawnRequest {

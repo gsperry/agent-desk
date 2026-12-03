@@ -171,7 +171,7 @@ func run(o options) error {
 		Panes:       &pane.Answerer{Sessions: poller, Reader: client, Keys: keys(o.fixtures), Typer: client, Locks: locks},
 		Opener:      opener(o.fixtures, poller),
 		Searcher:    searcher,
-		Lifecycle:   &manage.Manager{Sessions: poller, Backend: client},
+		Lifecycle:   &manage.Manager{Sessions: poller, Backend: client, Home: fixtureHome(o.fixtures)},
 		Overview:    &overview.Overview{Sessions: poller, Locator: transcripts.Locator},
 		Conflicts:   &conflicts.Finder{Sessions: poller, Locator: transcripts.Locator},
 		Pastes:      pastes,
@@ -362,6 +362,15 @@ func transcriptActivity(l *locate.Locator) func(context.Context, am.Session) (ti
 		}
 		return info.ModTime(), true
 	}
+}
+
+// fixtureHome is the folder ~/ stands for in fixture mode,
+// <fixtures>/home, so tests list made-up folders; empty is the user's home.
+func fixtureHome(fixtures string) string {
+	if fixtures == "" {
+		return ""
+	}
+	return filepath.Join(fixtures, "home")
 }
 
 // transcriptInterrupted reports a Claude session whose transcript ends in

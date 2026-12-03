@@ -49,7 +49,7 @@ Check every new sample for leaks before committing: grep it for names, hosts and
 - `internal/tail`: offset follower (partial lines, truncation, replacement, deletion)
 - `internal/transcript`: tolerant JSONL parser to typed items
 - `internal/hub`: session poller (1 s plus hook-file events, transcript activity) and live transcripts
-- `internal/manage`: spawn (and resume), kill, revive, archive, move and groups through agent-manager, validated against current state
+- `internal/manage`: spawn (and resume), kill, revive, archive, move and groups through agent-manager, validated against current state; folder names under the home folder for the directory field (desk only)
 - `internal/agents`: subagents of a conversation (`subagents/*.meta.json`), status from task notifications, and their transcripts
 - `internal/overview`: per-session summary from the transcript tail, cached by size and mtime
 - `internal/changes`: read-only git changes for a session (ext diff, textconv, repo filter drivers, hooks and fsmonitor disabled; GIT_ variables dropped), parsed into hunks

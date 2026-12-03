@@ -371,6 +371,18 @@ export class Store {
     }
   }
 
+  // subdirs lists the folders in a directory under home, for the new
+  // session form; nothing on failure.
+  async subdirs(path: string): Promise<string[]> {
+    try {
+      const res = await apiFetch(this.token, `/api/dirs?${new URLSearchParams({ path }).toString()}`)
+      if (!res.ok) return []
+      return ((await res.json()) as { dirs?: string[] }).dirs ?? []
+    } catch {
+      return []
+    }
+  }
+
   async spawnOptions(): Promise<{ data?: SpawnOptions; error?: string }> {
     try {
       const res = await apiFetch(this.token, '/api/spawn-options')
