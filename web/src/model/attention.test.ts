@@ -39,6 +39,15 @@ describe('acks', () => {
     expect(acks).toEqual({})
   })
 
+  it('acknowledges an interrupted session while it is viewed', () => {
+    let acks = updateAcks({}, [s('a', 'interrupted')], 'a')
+    expect(acks).toEqual({ a: true })
+    // The reply that clears it starts a new turn, and the next interrupt
+    // needs looking at again.
+    acks = updateAcks(acks, [s('a', 'working')], null)
+    expect(updateAcks(acks, [s('a', 'interrupted')], null)).toEqual({})
+  })
+
   it('returns the same object when nothing changes', () => {
     const acks = { a: true as const }
     expect(updateAcks(acks, [s('a', 'finished')], null)).toBe(acks)
@@ -49,6 +58,8 @@ describe('acks', () => {
     ['errored', {}, true],
     ['finished', {}, true],
     ['finished', { a: true as const }, false],
+    ['interrupted', {}, true],
+    ['interrupted', { a: true as const }, false],
     ['working', {}, false],
     ['idle', {}, false],
   ])('%s with acks %j needs attention: %s', (status, acks, want) => {
@@ -78,6 +89,8 @@ describe('transitions and notifications', () => {
     ['finished', false, false],
     ['finished', true, true],
     ['idle', true, false],
+    // The reader interrupted it, so it does not notify.
+    ['interrupted', true, false],
   ])('to %s with onFinish=%s notifies: %s', (to, onFinish, want) => {
     expect(shouldNotify({ session: s('a', to), from: 'working', to }, { onFinish })).toBe(want)
   })

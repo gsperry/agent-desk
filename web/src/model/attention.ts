@@ -1,7 +1,7 @@
 import type { SessionView } from '../types'
 import type { SidebarGroup } from './sidebar'
 
-// Acks are finished sessions the reader has looked at since they finished.
+// Acks are finished or interrupted sessions the reader has looked at since.
 // agent-manager clears finished to idle only in its TUI, so Agent Desk keeps
 // its own record.
 export type Acks = Record<string, true>
@@ -9,7 +9,7 @@ export type Acks = Record<string, true>
 export function updateAcks(acks: Acks, sessions: SessionView[], viewing: string | null): Acks {
   const next: Acks = {}
   for (const s of sessions) {
-    if (s.status !== 'finished') continue
+    if (s.status !== 'finished' && s.status !== 'interrupted') continue
     if (acks[s.id] || s.id === viewing) next[s.id] = true
   }
   const same = Object.keys(next).length === Object.keys(acks).length && Object.keys(next).every((id) => acks[id])
@@ -18,7 +18,10 @@ export function updateAcks(acks: Acks, sessions: SessionView[], viewing: string 
 
 export function needsAttention(s: SessionView, acks: Acks): boolean {
   if (s.archived) return false
-  return s.status === 'waiting' || s.status === 'errored' || (s.status === 'finished' && !acks[s.id])
+  if (s.status === 'waiting' || s.status === 'errored') return true
+  // An interrupted session waits for what to do instead; the reader is
+  // usually the one who interrupted it, and looking at it acknowledges it.
+  return (s.status === 'finished' || s.status === 'interrupted') && !acks[s.id]
 }
 
 export function attentionCount(sessions: SessionView[], acks: Acks): number {

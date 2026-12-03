@@ -285,6 +285,26 @@ test('a working session shows its live activity, and Interrupt presses Escape', 
   await expect(activity).toContainText('Working')
   await activity.getByRole('button', { name: 'Interrupt' }).click()
   await expect.poll(keys).toBe('a0000001 Escape\n')
+  // Claude Code records the interrupt but writes no end of turn, so
+  // agent-manager keeps reporting working; the transcript decides.
+  const transcriptPath = join(import.meta.dirname, '..', '.e2e-fixtures', 'claude', 'projects', '-home-dev-src-api', '001d8e4b-ce59-42da-b222-bf4ddaa3f1e8.jsonl')
+  const original = readFileSync(transcriptPath, 'utf8')
+  try {
+    writeFileSync(
+      transcriptPath,
+      original +
+        '{"type":"user","uuid":"e2e-int-1","timestamp":"2026-12-02T10:00:00Z","message":{"content":[{"type":"text","text":"[Request interrupted by user for tool use]"}]}}\n' +
+        '{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-02T10:00:01Z"}\n',
+    )
+    const head = page.locator('.session-head')
+    await expect(head.locator('.status-chip')).toHaveText('interrupted')
+    await expect(activity).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: /Reply to/ })).toHaveAttribute('placeholder', 'Interrupted. Tell the agent what to do instead.')
+    await expect(page.getByRole('navigation', { name: 'Sessions' }).getByRole('button', { name: /Needs you/ })).toContainText('Needs you')
+  } finally {
+    writeFileSync(transcriptPath, original)
+  }
+  await expect(page.locator('.session-head .status-chip')).toHaveText('working')
   // An idle session has no activity row.
   await open(page, 'a0000004')
   await expect(page.getByRole('status', { name: 'Agent activity' })).toHaveCount(0)

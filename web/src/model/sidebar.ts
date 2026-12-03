@@ -6,6 +6,7 @@ const statusRank: Record<string, number> = {
   waiting: 0,
   errored: 1,
   finished: 2,
+  interrupted: 2,
   working: 3,
   starting: 4,
   idle: 5,

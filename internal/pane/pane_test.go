@@ -2,6 +2,7 @@ package pane
 
 import (
 	"context"
+	"github.com/gsperry/agent-desk/internal/send"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -479,5 +480,21 @@ func TestParseAnswered(t *testing.T) {
 		if o.Answered {
 			t.Fatalf("a ticked checkbox is not Answered: %+v", o)
 		}
+	}
+}
+
+// After Esc, Claude Code 2.1.332 shows "Interrupted · What should Claude do
+// instead?" over an empty prompt, with background work still listed. It
+// is not a question, and a reply may be typed.
+func TestInterruptedScreen(t *testing.T) {
+	screen := read(t, "interrupted.txt")
+	if d := Parse(screen); d != nil {
+		t.Fatalf("interrupted screen read as a dialog: %+v", d)
+	}
+	if !send.AtPrompt(screen) {
+		t.Fatal("the empty prompt was not seen")
+	}
+	if refused := send.CheckPane(screen); refused != nil {
+		t.Fatalf("a reply is refused: %v", refused)
 	}
 }

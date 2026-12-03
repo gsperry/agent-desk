@@ -451,7 +451,10 @@ pre {
 
 .status-waiting .glyph,
 .glyph.status-waiting,
-.status-chip.status-waiting {
+.status-chip.status-waiting,
+.status-interrupted .glyph,
+.glyph.status-interrupted,
+.status-chip.status-interrupted {
   color: var(--waiting);
 }
 
