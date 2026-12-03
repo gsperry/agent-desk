@@ -1,0 +1,28 @@
+
+     Available styles:
+     - default (current)
+     - Proactive: Claude executes immediately, minimizes interruptions, and prefers action over planning
+     - Concise: Claude responds tersely, leading with results and skipping preamble and narration
+     - Explanatory: Claude explains its implementation choices and codebase patterns
+     - Learning: Claude pauses and asks you to write small pieces of code for hands-on practice
+
+     Usage: /output-style <style>
+
+❯ /resume 
+  ⎿  Resume cancelled
+
+❯ /export
+  ⎿  Export cancelled
+
+❯ /ide 
+  ⎿  Kept IDE selection
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Effort
+
+                          Faster                             Smarter
+                          ──────────▲───────────────────────────────      Ultracode  off
+                          low     medium     high     xhigh      max      Tab to toggle
+
+
+  ←/→ to adjust · s to use this session only · Enter to save · Esc to cancel

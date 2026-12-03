@@ -352,3 +352,22 @@ test('during a question, the Terminal button shows and hides the raw screen', as
   await expect(pane.locator('.live-screen')).toHaveCount(0)
   await expect(pane.locator('.live-option')).toHaveCount(4)
 })
+
+test('a panel a slash command opened shows on an idle session, and its footer keys work', async ({ page }) => {
+  // agent-manager reports the session idle while /mcp is open; the screen
+  // shows the panel.
+  const panePath = join(import.meta.dirname, '..', '.e2e-fixtures', 'panes', 'a0000004.txt')
+  writeFileSync(panePath, readFileSync(join(import.meta.dirname, '..', '..', 'internal', 'pane', 'testdata', 'panel-mcp.txt'), 'utf8'))
+  try {
+    await open(page, 'a0000004')
+    const pane = page.getByRole('region', { name: 'Terminal' })
+    await expect(pane.locator('.live-head')).toContainText('MCP servers')
+    await expect(pane.locator('.live-screen')).toContainText('plugin:tracker:tracker')
+    const keysGroup = pane.getByRole('group', { name: 'Panel keys' })
+    await expect(keysGroup.getByRole('button')).toHaveText(['↑', '↓', 'Enter · view', 'Esc · close'])
+    await keysGroup.getByRole('button', { name: 'Esc · close' }).click()
+    await expect.poll(keys).toBe('a0000004 Escape\n')
+  } finally {
+    rmSync(panePath, { force: true })
+  }
+})

@@ -1646,6 +1646,18 @@ pre.code-body,
   font-family: var(--font-mono);
 }
 
+.live-panel-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.5rem 0 0.2rem;
+}
+
+.live-panel-keys button {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
 .live-cancel {
   margin-top: 0.45rem;
   padding: 0.3rem 0.7rem;

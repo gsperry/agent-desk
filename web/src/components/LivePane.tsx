@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Answer, Screen } from '../types'
 import { StyledTerminal } from './StyledTerminal'
 import { asTyped } from './asTyped'
+import { panelButtons } from '../model/panel'
+import { can, useRemote } from '../remote-context'
 
 interface Props {
   sessionId: string
@@ -68,7 +70,8 @@ export function LivePane({ sessionId, read, answer, readStyled, onClose, screenO
   // so a second click cannot land on the next prompt through the old ones.
   const send = (a: Answer) => {
     setBusy(true)
-    void answer(sessionId, { ...a, fingerprint: screen?.dialog?.fingerprint }).then(async (err) => {
+    const fingerprint = a.action === 'panel' ? screen?.panel?.fingerprint : screen?.dialog?.fingerprint
+    void answer(sessionId, { ...a, fingerprint }).then(async (err) => {
       if (!err) {
         setTyping(null)
         const r = await read(sessionId)
@@ -82,12 +85,18 @@ export function LivePane({ sessionId, read, answer, readStyled, onClose, screenO
 
   const dialog = screen?.dialog
   const asking = dialog !== undefined && dialog.options.length > 0
+  // A panel a slash command opened is always shown, with its list (if it
+  // has one) as buttons and its footer's keys under it. Its keys can change
+  // settings, so a remote device needs the reply level for them.
+  const panel = screen?.panel
+  const remote = useRemote()
+  const panelKeys = panel && can(remote, 'reply') ? panelButtons(panel) : []
   // A screen whose question could not be read is always shown.
-  const showScreen = onClose !== undefined || screenOn || (screen !== null && !asking)
+  const showScreen = onClose !== undefined || screenOn || panel !== undefined || (screen !== null && !asking)
   return (
     <section className="live-pane" aria-label="Terminal">
       <header className="live-head">
-        <span>{asking && onClose === undefined ? 'Question' : 'Terminal'}</span>
+        <span>{panel ? panel.title || 'Panel' : asking && onClose === undefined ? 'Question' : 'Terminal'}</span>
         {showScreen && (
           <button
             type="button"
@@ -102,7 +111,7 @@ export function LivePane({ sessionId, read, answer, readStyled, onClose, screenO
             {color ? 'Plain text' : 'Color'}
           </button>
         )}
-        {!onClose && asking && (
+        {!onClose && asking && !panel && (
           <button
             type="button"
             className="link-button"
@@ -192,7 +201,7 @@ export function LivePane({ sessionId, read, answer, readStyled, onClose, screenO
               </span>
             </div>
           )}
-          {dialog.question && <p className="live-question">{dialog.question}</p>}
+          {dialog.question && !panel && <p className="live-question">{dialog.question}</p>}
           {dialog.multi && <p className="muted live-multi-hint">Tick each answer that applies, then Next.</p>}
           <div className="live-options">
             {dialog.options.map((o) => (
@@ -293,16 +302,36 @@ export function LivePane({ sessionId, read, answer, readStyled, onClose, screenO
               </button>
             </form>
           )}
-          <button
-            type="button"
-            className="live-cancel"
-            disabled={busy}
-            onClick={() => {
-              send({ action: 'key', key: 'Escape' })
-            }}
-          >
-            Cancel (Esc)
-          </button>
+          {!panel && (
+            <button
+              type="button"
+              className="live-cancel"
+              disabled={busy}
+              onClick={() => {
+                send({ action: 'key', key: 'Escape' })
+              }}
+            >
+              Cancel (Esc)
+            </button>
+          )}
+        </div>
+      )}
+      {panelKeys.length > 0 && (
+        <div className="live-panel-keys" role="group" aria-label="Panel keys">
+          {panelKeys.map((b) => (
+            <button
+              key={b.key}
+              type="button"
+              className="secondary"
+              disabled={busy}
+              title={b.title}
+              onClick={() => {
+                send({ action: 'panel', key: b.key })
+              }}
+            >
+              {b.text}
+            </button>
+          ))}
         </div>
       )}
       {message && <p className="live-message">{message}</p>}

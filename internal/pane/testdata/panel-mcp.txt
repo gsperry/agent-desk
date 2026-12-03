@@ -1,0 +1,30 @@
+
+ ▐▛███▛█   Claude Code v2.1.332
+▝▜██████▀  Haiku 5.5 · Example provider
+ ▝▝   ▝▝   /private/tmp/agentdesk-scratch/panel-probe
+
+
+
+
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  MCP servers
+  10 servers
+
+    Plugin MCPs (/plugin to manage)
+  ❯ ✔ plugin:tracker:tracker                       26 tools
+    ⚠ plugin:design:design                          needs sign-in
+    ⚠ plugin:flags:flags                            needs sign-in
+    ✔ plugin:diagram:diagram                        41 tools
+    ✔ plugin:ci:ci                                  23 tools
+    ✔ plugin:docs:docs                              4 tools
+    ✔ plugin:browser:browser                        25 tools
+    ✔ plugin:quality:quality                        17 tools
+    ✔ plugin:chat:chat                              30 tools
+
+    Other MCPs
+    ✔ agent-manager                                29 tools
+
+  Learn more: https://code.claude.com/docs/en/mcp
+
+  ↑/↓ to navigate · Enter to view · Esc to close

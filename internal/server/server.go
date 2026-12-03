@@ -716,6 +716,12 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "body must be a JSON answer"})
 		return
 	}
+	// A panel can change settings, so from a remote device it needs the
+	// reply level, not only the level that answers questions.
+	if c, ok := remoteFrom(r.Context()); ok && a.Action == "panel" && !c.settings.Level.Allows(remote.NeedReply) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"reason": "remote_level", "message": "Using a panel needs the reply level on a remote device. Change it on the desk."})
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	err := s.cfg.Panes.Answer(ctx, r.PathValue("id"), a)

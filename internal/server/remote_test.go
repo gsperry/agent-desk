@@ -95,6 +95,8 @@ func TestRemoteAdmission(t *testing.T) {
 		{"foreign origin", remoteOn(remote.LevelManage), remoteReq{"POST", "/api/sessions/a1/answer", `{"action":"key","key":"Escape"}`, remoteHost, "https://evil.example", "dev@example.com"}, 403},
 		{"state change needs origin", remoteOn(remote.LevelManage), remoteReq{"POST", "/api/sessions/a1/answer", `{"action":"key","key":"Escape"}`, remoteHost, "", "dev@example.com"}, 403},
 		{"answer at answer", remoteOn(remote.LevelAnswer), remoteReq{"POST", "/api/sessions/a1/answer", `{"action":"key","key":"Escape"}`, remoteHost, origin, "dev@example.com"}, 200},
+		{"panel key refused at answer", remoteOn(remote.LevelAnswer), remoteReq{"POST", "/api/sessions/a1/answer", `{"action":"panel","key":"Escape","fingerprint":"f"}`, remoteHost, origin, "dev@example.com"}, 403},
+		{"panel key at reply", remoteOn(remote.LevelReply), remoteReq{"POST", "/api/sessions/a1/answer", `{"action":"panel","key":"Escape","fingerprint":"f"}`, remoteHost, origin, "dev@example.com"}, 200},
 		{"reply refused at answer", remoteOn(remote.LevelAnswer), remoteReq{"POST", "/api/sessions/a1/send", `{"text":"hi"}`, remoteHost, origin, "dev@example.com"}, 403},
 		{"reply at reply", remoteOn(remote.LevelReply), remoteReq{"POST", "/api/sessions/a1/send", `{"text":"hi"}`, remoteHost, origin, "dev@example.com"}, 200},
 		{"interrupt refused at answer", remoteOn(remote.LevelAnswer), remoteReq{"POST", "/api/sessions/a1/interrupt", "", remoteHost, origin, "dev@example.com"}, 403},

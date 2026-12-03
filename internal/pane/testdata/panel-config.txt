@@ -1,0 +1,30 @@
+ ▝▝   ▝▝   /private/tmp/agentdesk-scratch/panel-probe
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Settings  Status   Config   Usage   Stats
+
+  ╭───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │ ⌕ Search settings…                                                                                        │
+  ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ❯ Auto-compact                                on
+    Idle compaction                             on
+    Continue automatically at usage limit       on
+    Switch models when a message is flagged     Ask each time ›
+    Show tips                                   on
+    Reduce motion                               off
+    Thinking mode                               on
+    Thinking can't be turned off for Haiku 5.5
+    Fast mode (Fable 5.2)                       off
+    Session recap                               on
+    Rewind code (checkpoints)                   on
+    Dynamic workflows                           on
+    Ultracode keyword trigger                   on
+    Dynamic workflow size                       medium (default)
+    Verbose output                              off
+    Terminal progress bar                       on
+    Show turn duration                          on
+    Time format                                 auto ›
+    Default permission mode                     Auto
+    ↓ 23 more
+
+  ↓ to navigate · ↑ to switch tabs · Esc to go back

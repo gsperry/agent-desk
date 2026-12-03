@@ -146,9 +146,19 @@ export interface Dialog {
   steps?: { label: string; done?: boolean; submit?: boolean; current?: boolean }[]
 }
 
+// Panel is a full-screen view a slash command opened (/mcp, /config…),
+// with the keys its footer offers.
+export interface Panel {
+  title?: string
+  footer: string
+  hints: { label: string; keys?: string[] }[]
+  fingerprint: string
+}
+
 export interface Screen {
   text: string
   dialog?: Dialog
+  panel?: Panel
 }
 
 // An answer carries the fingerprint of the dialog it was given for; the
@@ -164,6 +174,8 @@ type AnswerAction =
   | { action: 'step'; key: 'Left' | 'Right' }
   // tab moves straight to the question at index, named label.
   | { action: 'tab'; index: number; label: string }
+  // panel presses one key a panel's footer offers.
+  | { action: 'panel'; key: string }
 
 export interface SearchHit {
   sessionId: string

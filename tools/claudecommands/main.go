@@ -29,7 +29,10 @@ var (
 	aliasRE   = regexp.MustCompile(`aliases:\[([^\]]*)\]`)
 	quotedRE  = regexp.MustCompile(`"([a-z][a-z0-9-]*)"`)
 	markerRE  = regexp.MustCompile(`type:"(?:prompt|local|local-jsx)"|argumentHint|supportsNonInteractive|thinClientDispatch|isHidden|aliases|requires:\{|immediate:|menuDescription:|terminalOriented`)
-	versionRE = regexp.MustCompile(`/versions/([0-9][0-9.]*)$`)
+	// versionRE finds the version in the binary's path: the native
+	// installer's .../versions/2.1.322, or the Homebrew cask's
+	// .../claude-code@latest/2.1.332/claude.
+	versionRE = regexp.MustCompile(`/(?:versions/)?([0-9]+\.[0-9]+\.[0-9]+)(?:/claude)?$`)
 )
 
 type command struct {
