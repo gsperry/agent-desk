@@ -1,6 +1,7 @@
 import { useModal } from './useModal'
 import { useState, type ReactNode } from 'react'
 import { renameProblem } from '../model/rename'
+import { asTyped } from './asTyped'
 
 interface Props {
   title: string
@@ -104,6 +105,7 @@ export function RenameDialog({ current, busy, error, onRename, onClose }: Rename
       <label className="field">
         <span>Name</span>
         <input
+          {...asTyped}
           value={name}
           autoFocus
           onFocus={(e) => {

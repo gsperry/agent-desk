@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { filterSessions, needsAttention, type Acks } from '../model/attention'
 import type { SessionView } from '../types'
 import { glyph } from './status'
+import { asTyped } from './asTyped'
 
 interface Props {
   sessions: SessionView[]
@@ -38,6 +39,7 @@ export function Switcher({ sessions, acks, onPick, onClose }: Props) {
         }}
       >
         <input
+          {...asTyped}
           autoFocus
           value={query}
           placeholder="Go to session…"

@@ -13,6 +13,7 @@ import { glyph } from './status'
 import { agentType, sidebarAgents } from '../model/agents'
 import { SystemStats } from './SystemStats'
 import type { SystemStats as Stats } from '../types'
+import { asTyped } from './asTyped'
 
 export interface ViewOptions {
   showArchived: boolean
@@ -97,6 +98,7 @@ export function Sidebar(props: Props) {
       </header>
       <div className="search-box">
         <input
+          {...asTyped}
           id="search-box"
           type="search"
           value={props.search}
