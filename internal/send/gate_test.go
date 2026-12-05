@@ -84,6 +84,8 @@ func TestCheckPane(t *testing.T) {
 		want Reason
 	}{
 		{"idle.txt", ""},
+		{"exited-shell.txt", ReasonExited},
+		{"revived-after-exit.txt", ""},
 		{"draft.txt", ReasonDraft},
 		{"trust-dialog.txt", ReasonDialog},
 		{"ask-question.txt", ReasonDialog},
