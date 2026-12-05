@@ -61,6 +61,7 @@ func TestCheckStatus(t *testing.T) {
 		{"not running", &hub.SessionView{Status: "idle", Running: false}, false, ReasonNotRunning},
 		{"unknown", nil, false, ReasonUnknownSession},
 		{"inside a session", running("idle"), true, ReasonInsideSession},
+		{"inside a session, another source", &hub.SessionView{ID: "ctr.s", Source: "ctr", Status: "idle", Running: true}, true, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

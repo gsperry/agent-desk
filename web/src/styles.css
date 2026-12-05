@@ -4078,3 +4078,46 @@ mark {
 .file-code pre.plain .line {
   color: var(--text);
 }
+
+/* Sources: sessions from other agent-managers, such as containers */
+
+.source-chip {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.row.source-down {
+  opacity: 0.55;
+}
+
+.source-list {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source-list li {
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.source-detail {
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.source-state.source-available {
+  color: var(--finished);
+}
+
+.source-state.source-unavailable {
+  color: var(--error);
+}
+
+.paste-dir {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}

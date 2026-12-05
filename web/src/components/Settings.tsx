@@ -1,3 +1,4 @@
+import { SourcesSettings } from './SourcesSettings'
 import { useModal } from './useModal'
 import type { ReactNode } from 'react'
 import { defaultSnippets, validName, type Snippet } from '../model/snippets'
@@ -12,7 +13,7 @@ import { fontSizes, type EditsOpen, type Open, type Theme, type ViewPrefs, type 
 import { desktopInvoke } from '../notify'
 import { desktopDictate } from '../dictate'
 import { StartAtLogin } from './StartAtLogin'
-import type { SpeechStatus } from '../types'
+import type { SourceStatus, SourcesView, SpeechStatus } from '../types'
 import { asTyped } from './asTyped'
 
 interface Props {
@@ -31,6 +32,9 @@ interface Props {
   onOpenWelcome: () => void
   // speech is read aloud's status on the desk.
   speech: SpeechStatus | null
+  // loadSources reads sources.json; sourceStatuses are the live states.
+  loadSources: () => Promise<SourcesView | null>
+  sourceStatuses: SourceStatus[]
   onClose: () => void
 }
 
@@ -77,7 +81,7 @@ const openClosed: [Open, string][] = [
   ['open', 'Expanded'],
 ]
 
-export function Settings({ prefs, onChange, snippets, onSnippets, templates, onTemplates, rules, onRules, summaries, onSummaries, loadRemote, saveRemote, onOpenWelcome, speech, onClose }: Props) {
+export function Settings({ prefs, onChange, snippets, onSnippets, templates, onTemplates, rules, onRules, summaries, onSummaries, loadRemote, saveRemote, onOpenWelcome, speech, loadSources, sourceStatuses, onClose }: Props) {
   const panel = useModal<HTMLDivElement>()
   const onDesk = !useRemote().remote
   // The desktop app's own settings, present only inside it.
@@ -218,6 +222,11 @@ export function Settings({ prefs, onChange, snippets, onSnippets, templates, onT
                 Setup checklist
               </button>
             </div>
+          </Section>
+        )}
+        {onDesk && (
+          <Section title="Sources">
+            <SourcesSettings load={loadSources} statuses={sourceStatuses} />
           </Section>
         )}
         {desktop && (

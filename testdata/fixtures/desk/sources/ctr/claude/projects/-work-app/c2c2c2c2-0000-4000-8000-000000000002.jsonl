@@ -1,0 +1,2 @@
+{"type":"user","uuid":"ch-1","timestamp":"2026-12-04T08:00:00.000Z","sessionId":"c2c2c2c2-0000-4000-8000-000000000002","cwd":"/work/app","promptSource":"typed","origin":{"kind":"human"},"message":{"role":"user","content":"Say hello."}}
+{"type":"assistant","uuid":"ch-2","timestamp":"2026-12-04T08:00:03.000Z","sessionId":"c2c2c2c2-0000-4000-8000-000000000002","cwd":"/work/app","message":{"id":"msg_ch1","role":"assistant","content":[{"type":"text","text":"Hello from the container."}]}}

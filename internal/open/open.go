@@ -32,6 +32,9 @@ const (
 	reasonNotFound   send.Reason = "not_found"
 	reasonNoEditor   send.Reason = "no_editor"
 	reasonBadRequest send.Reason = "bad_request"
+	// reasonOtherSource refuses a file named by a session in another
+	// source, whose folders are not on this Mac.
+	reasonOtherSource send.Reason = "other_source"
 )
 
 // macOSCode is where VS Code keeps its CLI when "Install 'code' command in
@@ -70,6 +73,11 @@ func (o *Opener) resolve(req Request) (string, error) {
 	p := strings.TrimSpace(strings.TrimPrefix(req.Path, "file://"))
 	if p == "" || req.Line < 0 || strings.ContainsFunc(p, unicode.IsControl) {
 		return "", &send.Refused{Reason: reasonBadRequest, Message: "No file path to open."}
+	}
+	for _, s := range o.Sessions.State().Sessions {
+		if s.ID == req.SessionID && s.Source != "" {
+			return "", &send.Refused{Reason: reasonOtherSource, Message: fmt.Sprintf("This session runs in %s; its files are not on this Mac.", s.Source)}
+		}
 	}
 	if strings.HasPrefix(p, "~/") {
 		if home, err := os.UserHomeDir(); err == nil {

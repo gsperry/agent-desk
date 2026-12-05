@@ -69,6 +69,7 @@ Goal: supervise and correct work, not only chat.
 | A6 | System stats (done) | CPU load, memory, swap and free disk in the sidebar from sysctl, statfs and /proc, with an alert when a disk nearly fills or memory runs out |
 | A7 | Questions, end to end (done) | Previous and next question, clickable question tabs (the current one read from the screen's colors), the earlier answer marked, typed answers edited after going back, and typed answers in several-answer questions ticked. Each checked against a live Claude Code prompt |
 | A8 | File viewer (done) | File links show the file over the conversation: Markdown formatted or as source, code as numbered colored lines with the linked line marked, links between files followed, edits followed every 2 s. Command-click opens VS Code. Remote devices see files inside the session's folder only, at the read level |
+| A9 | Sessions in containers, layer 1 | `sources.json` lists agent-managers reached through a command prefix (`docker exec -i <container>`, later `ssh <host>`) with their transcript folder on the Mac. Ids are namespaced, each source is polled on its own with backoff, actions route to the session's source. The containers are launched by agent-session-host |
 
 ## Next
 

@@ -147,6 +147,30 @@ Agent Desk answers by pressing keys through agent-manager's tmux server (`tmux -
 - **Files:** inline code that names a file, and the Open button on file tools, show the file over the conversation: Markdown formatted (or as source), other text files as numbered, colored lines with the linked line marked. Links between Markdown files open in the viewer, the view follows edits as they land, and Esc or × closes it. Command-click, or the viewer's Open in VS Code, opens the file in VS Code at the right line (`code -g path:line`). Relative paths resolve against the session's directory. If `code` is not on your PATH, run "Shell Command: Install 'code' command in PATH" in VS Code.
 - **Settings** (gear in the sidebar): theme (system, light or dark, with a light theme, Paper or Classic, and a dark theme, Ember, Graphite or Slate), font size, reading width, and whether each kind of tool call and thinking starts expanded or collapsed.
 
+## Sessions in containers
+
+One window can show sessions from agent-managers other than the one on this Mac, such as one running in each of your Docker containers. List them in `sources.json` in Agent Desk's config folder (`~/Library/Application Support/agent-desk/` on macOS, `~/.config/agent-desk/` on Linux). The file must be readable only by you (`chmod 600`); Agent Desk refuses it otherwise, and reloads it when it changes.
+
+```json
+{
+  "pasteDir": "/Users/you/Library/Caches/agent-desk/pastes",
+  "sources": [
+    {
+      "name": "overseer",
+      "prefix": ["docker", "exec", "-i", "overseer"],
+      "projects": "/Users/you/containers/overseer/claude-home/projects"
+    }
+  ]
+}
+```
+
+- `name`: lowercase letters, digits and dashes. A session from this source has the id `<name>.<id>` and shows under `<name> · <folder>`.
+- `prefix`: the command every agent-manager and tmux call for this source runs through, as separate arguments. agent-manager must run inside, ideally as `agent-manager serve`.
+- `projects`: the folder on this Mac holding the source's Claude Code transcripts (`<project>/<conversation id>.jsonl`), usually the container's mounted `~/.claude/projects`.
+- `pasteDir` (optional): where pasted images go. Mount it read-only into each container at the same path so Claude there can open them. Settings shows the folder.
+
+A source that stops answering, such as a stopped container, is marked unavailable with the reason and retried with backoff; the others stay live. Replying, answering prompts, the terminal, stopping, reviving, renaming and starting sessions work for container sessions. The Changes view, file links and grouping by git repository do not, because the container's folders are not on this Mac.
+
 ## Remote access
 
 Off by default. Settings → Remote access lets your phone or another computer reach this desk through [Tailscale](https://tailscale.com): turn it on, list the Tailscale logins allowed in, set the host name devices use (your Mac's tailnet name), save, then run the command Settings shows, once, on the Mac. It points Tailscale at Agent Desk's owner-only socket:

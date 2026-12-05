@@ -201,7 +201,7 @@ type fakeLifecycle struct {
 	del    string
 }
 
-func (f *fakeLifecycle) Options(context.Context) (manage.Options, error) {
+func (f *fakeLifecycle) OptionsFor(context.Context, string) (manage.Options, error) {
 	return manage.Options{Tools: []string{"claude"}, DefaultTool: "claude"}, f.err
 }
 func (f *fakeLifecycle) Spawn(_ context.Context, r am.SpawnRequest) (am.Session, error) {

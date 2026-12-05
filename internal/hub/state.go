@@ -14,7 +14,33 @@ type State struct {
 	InsideSession bool          `json:"insideSession"`
 	Error         *StateError   `json:"error,omitempty"`
 	Sessions      []SessionView `json:"sessions"`
-	Groups        []GroupView   `json:"groups"`
+	// Groups are the local agent-manager's groups; other sources list
+	// theirs in Sources.
+	Groups []GroupView `json:"groups"`
+	// Sources are the agent-managers other than the local one, in the
+	// order sources.json lists them.
+	Sources []SourceStatus `json:"sources,omitempty"`
+}
+
+// SourceState is how a source's last snapshot went.
+type SourceState string
+
+const (
+	SourceConnecting  SourceState = "connecting"
+	SourceAvailable   SourceState = "available"
+	SourceUnavailable SourceState = "unavailable"
+)
+
+// SourceStatus is one non-local source as the sidebar shows it.
+type SourceStatus struct {
+	Name         string      `json:"name"`
+	State        SourceState `json:"state"`
+	ManagerAwake bool        `json:"managerAwake"`
+	// Error says why the source is unavailable.
+	Error string `json:"error,omitempty"`
+	// RetryAt is when the next snapshot is tried, RFC 3339.
+	RetryAt string      `json:"retryAt,omitempty"`
+	Groups  []GroupView `json:"groups,omitempty"`
 }
 
 // GroupView is an agent-manager group a session can be filed under.
@@ -36,7 +62,11 @@ type StateError struct {
 }
 
 type SessionView struct {
-	ID             string           `json:"id"`
+	// ID is agent-manager's id for a local session and <source>.<id> for
+	// another source's.
+	ID string `json:"id"`
+	// Source names the session's source; empty is local.
+	Source         string           `json:"source,omitempty"`
 	Name           string           `json:"name"`
 	Tool           string           `json:"tool"`
 	Group          string           `json:"group"`

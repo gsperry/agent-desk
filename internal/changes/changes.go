@@ -11,6 +11,7 @@ package changes
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -295,10 +296,16 @@ type Service struct {
 	Reader   Reader
 }
 
+// ReasonOtherSource refuses a session whose folder is in another source.
+const ReasonOtherSource send.Reason = "other_source"
+
 func (s *Service) Changes(ctx context.Context, sessionID, mode string) (Changes, error) {
 	for _, v := range s.Sessions.State().Sessions {
 		if v.ID != sessionID {
 			continue
+		}
+		if v.Source != "" {
+			return Changes{}, &send.Refused{Reason: ReasonOtherSource, Message: fmt.Sprintf("This session runs in %s; its folder is not on this Mac, so its changes cannot be read here.", v.Source)}
 		}
 		c, err := s.Reader.Collect(ctx, v.Directory, mode)
 		if errors.Is(err, ErrNotRepo) {

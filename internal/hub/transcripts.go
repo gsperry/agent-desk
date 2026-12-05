@@ -249,7 +249,7 @@ func (t *Transcripts) resolve(ctx context.Context, d *doc, s *SessionView) {
 		return
 	}
 	d.convID = s.AgentSessionID
-	path, err := t.Locator.Find(ctx, s.AgentSessionID, s.Environment)
+	path, err := t.Locator.FindIn(ctx, s.Source, s.AgentSessionID, s.Environment)
 	if err != nil {
 		d.status = DocPending
 		return

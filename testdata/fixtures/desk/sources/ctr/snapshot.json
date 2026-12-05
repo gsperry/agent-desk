@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "manager_awake": true,
+  "sessions": [
+    {
+      "id": "c0000001",
+      "name": "builder",
+      "tool": "claude",
+      "group": "",
+      "directory": "/work/app",
+      "status": "waiting",
+      "running": true,
+      "archived": false,
+      "agent_session_id": "c1c1c1c1-0000-4000-8000-000000000001",
+      "self": false
+    },
+    {
+      "id": "a0000002",
+      "name": "helper",
+      "tool": "claude",
+      "group": "",
+      "directory": "/work/app",
+      "status": "idle",
+      "running": true,
+      "archived": false,
+      "agent_session_id": "c2c2c2c2-0000-4000-8000-000000000002",
+      "self": false
+    }
+  ],
+  "groups": []
+}

@@ -9,7 +9,7 @@ import { parseSummaries, type SummarySettings } from './model/summaries'
 import { defaultNotifier, type Notifier, type Permission } from './notify'
 import { statAlerts, type Level } from './model/stats'
 import type { RemoteSettings, RemoteStatus } from './components/RemoteAccess'
-import type { Answer, CatchUp, Changes, Conversation, FileText, ModelOptions, ModelResult, SlashCommand, Item, Page, UsageReport, Screen, SearchResult, ServerMessage, SessionAction, SessionView, SetupReport, SpawnOptions, SpeechStatus, SystemStats, SpawnRequest, SubAgent, Summary } from './types'
+import type { Answer, CatchUp, Changes, Conversation, FileText, ModelOptions, ModelResult, SlashCommand, Item, Page, UsageReport, Screen, SearchResult, ServerMessage, SessionAction, SessionView, SetupReport, SourcesView, SpawnOptions, SpeechStatus, SystemStats, SpawnRequest, SubAgent, Summary } from './types'
 
 export interface Prefs {
   notify: boolean
@@ -383,14 +383,21 @@ export class Store {
     }
   }
 
-  async spawnOptions(): Promise<{ data?: SpawnOptions; error?: string }> {
+  async spawnOptions(source?: string): Promise<{ data?: SpawnOptions; error?: string }> {
     try {
-      const res = await apiFetch(this.token, '/api/spawn-options')
+      const res = await apiFetch(this.token, source ? `/api/spawn-options?source=${encodeURIComponent(source)}` : '/api/spawn-options')
       const data = (await res.json().catch(() => ({}))) as SpawnOptions & SendRefusal
       return res.ok ? { data } : { error: data.message ?? data.error ?? `HTTP ${String(res.status)}` }
     } catch (e) {
       return { error: errorText(e) }
     }
+  }
+
+  // sources reads sources.json and the paste folder, for Settings.
+  async sources(): Promise<SourcesView | null> {
+    const res = await apiFetch(this.token, '/api/sources').catch(() => null)
+    if (!res?.ok) return null
+    return (await res.json()) as SourcesView
   }
 
   async speechStatus(): Promise<SpeechStatus> {

@@ -1,3 +1,4 @@
+import { sourceDown, spawnSources } from './model/sources'
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { takeToken } from './auth'
 import { SessionView } from './components/SessionView'
@@ -246,7 +247,18 @@ function Desk({ token }: { token: string }) {
   const sessions = useMemo(() => data.sessions?.sessions ?? [], [data.sessions])
   const amGroups = useMemo(() => data.sessions?.groups ?? [], [data.sessions])
   const groups = useMemo(() => groupSessions(sessions, { ...view, acks, groups: amGroups, order: viewPrefs.order }), [sessions, view, acks, amGroups, viewPrefs.order])
-  const directories = useMemo(() => directorySuggestions(sessions, amGroups), [sessions, amGroups])
+  // Folder suggestions per source ('' is this Mac): a container's folders
+  // mean nothing on the Mac, and the other way round.
+  const directories = useMemo(() => {
+    const out: Record<string, string[]> = { '': directorySuggestions(sessions.filter((s) => !s.source), amGroups) }
+    for (const src of data.sessions?.sources ?? []) {
+      out[src.name] = directorySuggestions(
+        sessions.filter((s) => s.source === src.name),
+        src.groups ?? [],
+      )
+    }
+    return out
+  }, [sessions, amGroups, data.sessions?.sources])
   // j/k walk every session that needs the human, even when filters hide some.
   const walkOrder = useMemo(() => ordered(groupSessions(sessions, { showArchived: false, acks, groups: amGroups, order: viewPrefs.order })), [sessions, acks, amGroups, viewPrefs.order])
   const attention = attentionCount(sessions, acks)
@@ -351,7 +363,7 @@ function Desk({ token }: { token: string }) {
   const readStyled = useCallback((id: string) => store.styledScreen(id), [store])
   const answer = useCallback((id: string, a: Answer) => store.answer(id, a), [store])
   const interrupt = useCallback((id: string) => store.interrupt(id), [store])
-  const loadOptions = useCallback(() => store.spawnOptions(), [store])
+  const loadOptions = useCallback((source?: string) => store.spawnOptions(source), [store])
   const listDirs = useCallback((path: string) => store.subdirs(path), [store])
   // The open session's subagents, shared by its view, the sidebar and the
   // subagent page.
@@ -413,6 +425,7 @@ function Desk({ token }: { token: string }) {
     return r
   }, [store])
   const loadRemote = useCallback(() => store.remoteSettings(), [store])
+  const loadSources = useCallback(() => store.sources(), [store])
   const saveRemote = useCallback((s: RemoteSettings) => store.setRemoteSettings(s), [store])
   const catchUp = useCallback((id: string, since: number) => store.catchUp(id, since), [store])
   const loadCommands = useCallback((id: string) => store.commands(id), [store])
@@ -663,6 +676,7 @@ function Desk({ token }: { token: string }) {
                   pending={pending[selected] ?? noPending}
                   connected={conn.kind === 'open'}
                   insideSession={data.sessions.insideSession}
+                  sourceDown={sourceDown(data.sessions, session)}
                   follow={follow}
                   unfollow={unfollow}
                   loadOlder={loadOlder}
@@ -712,6 +726,7 @@ function Desk({ token }: { token: string }) {
                 setTemplates((list) => upsertTemplate(list, t))
               }}
               directories={directories}
+              sources={spawnSources(data.sessions)}
               listDirs={can(remoteInfo, 'local') ? listDirs : undefined}
               loadOptions={loadOptions}
               spawn={spawn}
@@ -726,7 +741,7 @@ function Desk({ token }: { token: string }) {
           )}
           {modal?.kind === 'group' && (
             <NewGroup
-              directories={directories}
+              directories={directories[''] ?? []}
               create={(path, directory) => store.createGroup(path, directory)}
               onClose={() => {
                 setModal(null)
@@ -778,6 +793,8 @@ function Desk({ token }: { token: string }) {
                 openWelcome()
               }}
               speech={speech}
+              loadSources={loadSources}
+              sourceStatuses={data.sessions?.sources ?? []}
               onClose={() => {
                 setSettingsOpen(false)
               }}

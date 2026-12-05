@@ -138,7 +138,7 @@ func (s *Searcher) searchSafely(ctx context.Context, sess hub.SessionView, m mat
 }
 
 func (s *Searcher) searchSession(ctx context.Context, sess hub.SessionView, m matcher) ([]Hit, bool) {
-	path, err := s.Locator.Find(ctx, sess.AgentSessionID, sess.Environment)
+	path, err := s.Locator.FindIn(ctx, sess.Source, sess.AgentSessionID, sess.Environment)
 	if err != nil {
 		return nil, false
 	}

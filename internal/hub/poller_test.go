@@ -199,7 +199,7 @@ func TestActivity(t *testing.T) {
 	c := &fakeClient{snap: snapshot("idle", "working")}
 	p := newPoller(c)
 	stamp := time.Date(2026, 11, 10, 12, 0, 0, 0, time.FixedZone("x", 3600))
-	p.Activity = func(_ context.Context, s am.Session) (time.Time, bool) {
+	p.Activity = func(_ context.Context, _ string, s am.Session) (time.Time, bool) {
 		return stamp, s.ID == "a"
 	}
 	p.Poll(context.Background())
@@ -212,7 +212,7 @@ func TestActivity(t *testing.T) {
 // Only a session agent-manager reports working can read interrupted.
 func TestInterruptedStatus(t *testing.T) {
 	p := newPoller(&fakeClient{snap: snapshot("working", "working", "finished", "waiting")})
-	p.Interrupted = func(_ context.Context, s am.Session) bool { return s.ID != "b" }
+	p.Interrupted = func(_ context.Context, _ string, s am.Session) bool { return s.ID != "b" }
 	p.Poll(context.Background())
 	var got []string
 	for _, s := range p.State().Sessions {

@@ -21,6 +21,9 @@ type SpawnRequest struct {
 	Effort    string `json:"effort"`
 	// Resume is a saved conversation id to open instead of a new one.
 	Resume string `json:"resume,omitempty"`
+	// Source is the agent-manager to start the session in; empty is the
+	// local one. Agent Desk routes on it; agent-manager never sees it.
+	Source string `json:"source,omitempty"`
 }
 
 // Setting is one row of `agent-manager settings list --json`.

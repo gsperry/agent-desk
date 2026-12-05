@@ -12,7 +12,11 @@ export interface Project {
 }
 
 export interface SessionView {
+  // id is agent-manager's for a local session, <source>.<id> for another
+  // source's.
   id: string
+  // source names a non-local source, such as a container; absent is local.
+  source?: string
   name: string
   tool: string
   group: string
@@ -32,12 +36,32 @@ export interface GroupView {
   directory?: string
 }
 
+// SourceStatus is an agent-manager other than the local one, such as one
+// in a container, and how its last snapshot went.
+export interface SourceStatus {
+  name: string
+  state: 'connecting' | 'available' | 'unavailable'
+  managerAwake: boolean
+  error?: string
+  retryAt?: string
+  groups?: GroupView[]
+}
+
 export interface State {
   managerAwake: boolean
   insideSession: boolean
   error?: { kind: 'not_installed' | 'failed'; message: string }
   sessions: SessionView[]
   groups?: GroupView[]
+  sources?: SourceStatus[]
+}
+
+// SourcesView is sources.json as Settings shows it (desk only).
+export interface SourcesView {
+  path: string
+  config: { pasteDir?: string; sources: { name: string; prefix: string[]; projects: string }[] }
+  error?: string
+  pasteDir: string
 }
 
 export type ItemKind =
@@ -180,6 +204,8 @@ export interface SpawnRequest {
   effort: string
   // resume is a saved Claude Code conversation to reopen.
   resume?: string
+  // source is the agent-manager to start it in; absent is local.
+  source?: string
 }
 
 export type SessionAction =

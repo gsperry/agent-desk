@@ -76,7 +76,9 @@ func CheckStatus(s *hub.SessionView, insideSession bool) *Refused {
 	switch {
 	case s == nil:
 		return &Refused{ReasonUnknownSession, "This session no longer exists in agent-manager."}
-	case insideSession:
+	case insideSession && s.Source == "":
+		// Only the local agent-manager knows Agent Desk runs in one of its
+		// panes; another source's types for it as usual.
 		return &Refused{ReasonInsideSession, "Agent Desk is running inside an agent-manager session, where agent-manager refuses to type for you. Start it from a regular terminal."}
 	case !s.Running || s.Status == "dead":
 		return &Refused{ReasonNotRunning, "This session is not running. Revive it in agent-manager first."}
