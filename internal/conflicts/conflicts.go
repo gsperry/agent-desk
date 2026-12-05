@@ -67,12 +67,15 @@ func (f *Finder) Find(ctx context.Context) map[string][]Conflict {
 		now = f.Now
 	}
 	since := now().Add(-window)
-	byPath := map[string]map[string]bool{}
+	// Paths are keyed with the session's source: the same path in two
+	// containers is two files.
+	type key struct{ source, path string }
+	byPath := map[key]map[string]bool{}
 	for _, s := range f.Sessions.State().Sessions {
 		if !s.Running || s.Archived || s.Tool != "claude" || s.AgentSessionID == "" {
 			continue
 		}
-		path, err := f.Locator.Find(ctx, s.AgentSessionID, s.Environment)
+		path, err := f.Locator.FindIn(ctx, s.Source, s.AgentSessionID, s.Environment)
 		if err != nil {
 			continue
 		}
@@ -80,14 +83,16 @@ func (f *Finder) Find(ctx context.Context) map[string][]Conflict {
 			if w.at.Before(since) {
 				continue
 			}
-			if byPath[w.path] == nil {
-				byPath[w.path] = map[string]bool{}
+			k := key{s.Source, w.path}
+			if byPath[k] == nil {
+				byPath[k] = map[string]bool{}
 			}
-			byPath[w.path][s.ID] = true
+			byPath[k][s.ID] = true
 		}
 	}
 	out := map[string][]Conflict{}
-	for path, ids := range byPath {
+	for k, ids := range byPath {
+		path := k.path
 		if len(ids) < 2 {
 			continue
 		}

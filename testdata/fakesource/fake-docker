@@ -1,0 +1,19 @@
+#!/bin/sh
+# A stand-in for `docker exec [-i] <container> <command> [args...]`. It
+# fails like Docker for a container marked stopped
+# ($FAKE_SOURCE_DIR/<container>.stopped), and otherwise runs the command
+# from $FAKE_SOURCE_DIR/bin with its arguments untouched.
+set -eu
+[ "${1:-}" = exec ] || { echo "fake docker: only exec is supported" >&2; exit 2; }
+shift
+[ "${1:-}" = -i ] && shift
+container=$1
+shift
+if [ -e "$FAKE_SOURCE_DIR/$container.stopped" ]; then
+	echo "Error response from daemon: container $container is not running" >&2
+	exit 1
+fi
+cmd=$1
+shift
+export FAKE_CONTAINER="$container"
+exec "$FAKE_SOURCE_DIR/bin/$cmd" "$@"

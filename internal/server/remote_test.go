@@ -329,6 +329,7 @@ func TestRouteNeeds(t *testing.T) {
 		"POST /api/open":                                   remote.NeedLocal,
 		"POST /api/manager/start":                          remote.NeedManage,
 		"GET /api/remote":                                  remote.NeedRead,
+		"GET /api/sources":                                 remote.NeedLocal,
 		"POST /api/remote":                                 remote.NeedLocal,
 		"POST /api/sessions/{id}/agents/{agent}/message":   remote.NeedReply,
 		"POST /api/sessions/{id}/agents/{agent}/stop":      remote.NeedReply,

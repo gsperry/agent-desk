@@ -8,8 +8,12 @@ import { asTyped } from './asTyped'
 
 interface Props {
   initial: SpawnRequest
-  directories: string[]
-  loadOptions: () => Promise<{ data?: SpawnOptions; error?: string }>
+  // directories are folders sessions use, by source ('' is this Mac).
+  directories: Record<string, string[]>
+  // sources are where a session can start: '' for this Mac, then the
+  // sources that are answering.
+  sources: string[]
+  loadOptions: (source?: string) => Promise<{ data?: SpawnOptions; error?: string }>
   spawn: (r: SpawnRequest) => Promise<{ data?: SessionView; error?: string }>
   onStarted: (id: string) => void
   onClose: () => void
@@ -25,7 +29,7 @@ interface Props {
 // listDelay waits for typing to pause before a folder is listed.
 const listDelay = 150
 
-export function NewSession({ initial, directories, loadOptions, spawn, onStarted, onClose, resumeTitle, templates, onSaveTemplate, listDirs }: Props) {
+export function NewSession({ initial, directories: allDirectories, sources, loadOptions, spawn, onStarted, onClose, resumeTitle, templates, onSaveTemplate, listDirs: listLocal }: Props) {
   // Most sessions start under the home folder, so an empty directory
   // starts as ~/.
   const [form, setForm] = useState<SpawnRequest>(() => (initial.directory || initial.resume ? initial : { ...initial, directory: '~/' }))
@@ -47,20 +51,26 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
   const [templateName, setTemplateName] = useState<string | null>(null)
   const [savedAs, setSavedAs] = useState<string | null>(null)
 
+  // Each source has its own CLIs and groups, read when it is chosen.
+  const source = form.source ?? ''
   useEffect(() => {
     let live = true
-    void loadOptions().then((r) => {
+    void loadOptions(source || undefined).then((r) => {
       if (!live) return
       if (r.data) {
         const o = r.data
         setOptions(o)
-        setForm((f) => (f.resume ? f : { ...f, tool: f.tool || o.defaultTool, worktree: f.worktree || o.worktreeDefault }))
+        setError(null)
+        setForm((f) => (f.resume ? f : { ...f, tool: f.tool && o.tools.includes(f.tool) ? f.tool : o.defaultTool, worktree: f.worktree || o.worktreeDefault }))
       } else setError(r.error ?? 'Could not read agent-manager settings.')
     })
     return () => {
       live = false
     }
-  }, [loadOptions])
+  }, [loadOptions, source])
+  // A source's folders are not on this Mac, so only this Mac's are listed.
+  const listDirs = source ? undefined : listLocal
+  const directories = allDirectories[source] ?? []
 
   // The folder being typed is listed, so its subfolders are offered.
   const folder = listedFolder(form.directory)
@@ -77,7 +87,7 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
       clearTimeout(t)
     }
   }, [listDirs, folder, listing?.folder])
-  const choices = directoryChoices(directories, listing?.folder === folder ? folder : null, listing?.dirs ?? [], options?.home)
+  const choices = directoryChoices(directories, listDirs && listing?.folder === folder ? folder : null, listing?.dirs ?? [], options?.home)
 
   const set = (p: Partial<SpawnRequest>) => {
     setForm((f) => ({ ...f, ...p }))
@@ -190,6 +200,27 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
             Reopens “{resumeTitle ?? form.resume}” as a new agent-manager session, in the directory it was saved in.
           </p>
         )}
+        {!resuming && sources.length > 1 && (
+          <label className="field">
+            <span>Runs on</span>
+            <select
+              aria-label="Runs on"
+              value={source}
+              onChange={(e) => {
+                const next = e.target.value
+                setOptions(null)
+                // Groups belong to a source, and ~/ means this Mac.
+                setForm((f) => ({ ...f, source: next || undefined, group: '', directory: next ? (f.directory.startsWith('~') ? '' : f.directory) : f.directory || '~/' }))
+              }}
+            >
+              {sources.map((s) => (
+                <option key={s} value={s}>
+                  {s || 'This Mac'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="field">
           <span>Directory</span>
           <input
@@ -197,7 +228,7 @@ export function NewSession({ initial, directories, loadOptions, spawn, onStarted
             list="directories"
             readOnly={resuming && Boolean(initial.directory)}
             value={form.directory}
-            placeholder="/path/to/project"
+            placeholder={source ? `/path/inside/${source}` : '/path/to/project'}
             ref={directoryBox}
             autoFocus={!form.directory}
             onChange={(e) => {

@@ -65,7 +65,7 @@ func (o *Overview) Summaries(ctx context.Context) map[string]Summary {
 		if s.Archived || s.Tool != "claude" || s.AgentSessionID == "" {
 			continue
 		}
-		path, err := o.Locator.Find(ctx, s.AgentSessionID, s.Environment)
+		path, err := o.Locator.FindIn(ctx, s.Source, s.AgentSessionID, s.Environment)
 		if err != nil {
 			continue
 		}

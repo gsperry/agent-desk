@@ -1,3 +1,4 @@
+import { sourceBanner, sourceDown } from '../model/sources'
 import { can, levelLabels, useRemote } from '../remote-context'
 import { useEffect, useState } from 'react'
 import type { ConnectionState } from '../api'
@@ -191,7 +192,8 @@ export function Sidebar(props: Props) {
                 <li key={s.id}>
                   <button
                     type="button"
-                    className={`row status-${s.status}${s.id === selected ? ' selected' : ''}${s.archived ? ' archived' : ''}${needsAttention(s, acks) ? ' attention' : ''}`}
+                    className={`row status-${s.status}${s.id === selected ? ' selected' : ''}${s.archived ? ' archived' : ''}${needsAttention(s, acks) ? ' attention' : ''}${sourceDown(state, s) ? ' source-down' : ''}`}
+                    title={s.source ? `${s.name} in ${s.source}${sourceDown(state, s) ? ` (${sourceDown(state, s) ?? ''})` : ''}` : undefined}
                     onClick={() => {
                       onSelect(s.id)
                     }}
@@ -320,6 +322,18 @@ function Banners({ state, conn, onStartManager, onSetup }: Pick<Props, 'state' |
   const [startError, setStartError] = useState<string | null>(null)
   const remoteInfo = useRemote()
   const { remote } = remoteInfo
+  // A source that is down shows a countdown to its next try.
+  const down = (state?.sources ?? []).some((s) => s.state === 'unavailable')
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!down) return
+    const t = setInterval(() => {
+      setNow(Date.now())
+    }, 1000)
+    return () => {
+      clearInterval(t)
+    }
+  }, [down])
   const banners = []
   if (conn.kind === 'open' && conn.demo) {
     banners.push(
@@ -373,6 +387,14 @@ function Banners({ state, conn, onStartManager, onSetup }: Pick<Props, 'state' |
           </button>
         )}
         {startError && <span className="banner-detail">{startError}</span>}
+      </div>,
+    )
+  }
+  for (const src of state?.sources ?? []) {
+    if (src.state !== 'unavailable') continue
+    banners.push(
+      <div key={`source-${src.name}`} className="banner warn" role="status">
+        {sourceBanner(src, now)}
       </div>,
     )
   }

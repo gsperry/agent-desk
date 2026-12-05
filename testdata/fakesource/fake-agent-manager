@@ -1,0 +1,23 @@
+#!/bin/sh
+# A stand-in for agent-manager (and tmux, under that name) inside a source.
+# It answers snapshot, type and read like agent-manager's --json output and
+# records every call in $FAKE_SOURCE_DIR/calls.log: the container, then each
+# argument after a 0x1f byte, ending with a 0x1e byte. Arguments are printed
+# with printf '%s', so spaces, quotes and ; arrive exactly as given.
+set -eu
+name=$(basename "$0")
+{
+	printf '%s' "${FAKE_CONTAINER:-}"
+	printf '\037%s' "$name" "$@"
+	printf '\036'
+} >>"$FAKE_SOURCE_DIR/calls.log"
+case "$name ${1:-}" in
+"agent-manager snapshot") cat "$FAKE_SOURCE_DIR/$FAKE_CONTAINER.snapshot.json" ;;
+"agent-manager type") printf '{"ok":true}\n' ;;
+"agent-manager read") printf '{"output":"fake screen of %s"}\n' "$FAKE_CONTAINER" ;;
+"tmux -L") ;;
+*)
+	echo "fake $name: unknown call: $*" >&2
+	exit 2
+	;;
+esac

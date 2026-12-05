@@ -5,9 +5,11 @@ import type { SessionView } from '../types'
 // the screen for dialogs and drafts.
 // A session reading waiting is blocked only while a question is (or may
 // be) on screen: asking false means its screen shows none.
-export function blockedReason(session: SessionView, connected: boolean, insideSession: boolean, asking?: boolean): string | null {
+export function blockedReason(session: SessionView, connected: boolean, insideSession: boolean, asking?: boolean, sourceDown?: string | null): string | null {
   if (!connected) return 'Not connected to Agent Desk.'
-  if (insideSession) return 'Agent Desk is running inside an agent-manager session, where sending is refused.'
+  if (sourceDown) return `${sourceDown}.`
+  // Only the local agent-manager refuses; another source types as usual.
+  if (insideSession && !session.source) return 'Agent Desk is running inside an agent-manager session, where sending is refused.'
   if (!session.running || session.status === 'dead') return 'Revive this session in agent-manager to reply.'
   if (session.status === 'starting') return 'The agent is still starting.'
   if (session.status === 'waiting' && asking !== false)

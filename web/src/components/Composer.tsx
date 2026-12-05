@@ -17,6 +17,7 @@ interface Props {
   session: SessionView
   connected: boolean
   insideSession: boolean
+  sourceDown?: string | null
   // asking is false when a session reading waiting shows no question.
   asking?: boolean
   onSend: (text: string) => void
@@ -29,10 +30,10 @@ interface Props {
 }
 
 // Composer is keyed by session, so each session gets its own draft.
-export function Composer({ session, connected, insideSession, asking, onSend, pasteImage, restore, loadCommands }: Props) {
+export function Composer({ session, connected, insideSession, sourceDown, asking, onSend, pasteImage, restore, loadCommands }: Props) {
   const [text, setText] = useState(() => loadDraft(localStorage, session.id))
   const area = useRef<HTMLTextAreaElement>(null)
-  const blocked = blockedReason(session, connected, insideSession, asking)
+  const blocked = blockedReason(session, connected, insideSession, asking, sourceDown)
   const dictation = useDictation(text, setText, area)
   const snippets = useSnippets()
   const [menu, setMenu] = useState(false)

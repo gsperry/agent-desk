@@ -38,6 +38,8 @@ interface Props {
   pending: Pending[]
   connected: boolean
   insideSession: boolean
+  // sourceDown says why the session's source cannot be reached, or null.
+  sourceDown?: string | null
   follow: (id: string) => void
   unfollow: (id: string) => void
   loadOlder: (id: string) => void
@@ -206,7 +208,7 @@ export function SessionView(props: Props) {
   }
 
   return (
-    <OpenPathContext.Provider value={opener}>
+    <OpenPathContext.Provider value={session.source ? null : opener /* a container's files are not on this Mac */}>
     <SessionDirContext.Provider value={session.directory}>
     <AgentLinksContext.Provider value={agentLinks}>
     <PinsContext.Provider value={session.agentSessionId ? pins : null}>
@@ -217,6 +219,11 @@ export function SessionView(props: Props) {
                 {glyph(session.status)}
               </span>
               <h1>{session.name}</h1>
+              {session.source && (
+                <span className="chip source-chip" title={`Runs in ${session.source}, reached through its prefix in sources.json`}>
+                  {session.source}
+                </span>
+              )}
               <span className={`chip status-chip status-${session.status}`}>
                 {session.status}
                 {counts.running > 0 && session.status !== 'working' ? ` · ${String(counts.running)} agent${counts.running === 1 ? '' : 's'} running` : ''}
@@ -232,6 +239,7 @@ export function SessionView(props: Props) {
             </span>
           )}
           <div className="session-views" role="group" aria-label="Views">
+          {!session.source && (
           <button
             type="button"
             className="chip chip-button changes-toggle"
@@ -244,6 +252,7 @@ export function SessionView(props: Props) {
           >
             Changes
           </button>
+          )}
           {counts.total > 0 && (
               <button
                 type="button"
@@ -437,8 +446,8 @@ export function SessionView(props: Props) {
                 <button
                   type="button"
                   className="send"
-                  disabled={blockedReason(session, connected, insideSession, asking) !== null}
-                  title={blockedReason(session, connected, insideSession, asking) ?? undefined}
+                  disabled={blockedReason(session, connected, insideSession, asking, props.sourceDown) !== null}
+                  title={blockedReason(session, connected, insideSession, asking, props.sourceDown) ?? undefined}
                   onClick={() => {
                     if (!props.suggestion) return
                     send(sessionId, props.suggestion.text)
@@ -489,6 +498,7 @@ export function SessionView(props: Props) {
               session={session}
               connected={connected}
               insideSession={insideSession}
+              sourceDown={props.sourceDown}
               asking={asking}
               restore={restore}
               pasteImage={can(remoteInfo, 'local') ? props.pasteImage : undefined}
@@ -504,7 +514,7 @@ export function SessionView(props: Props) {
           {changesOpen && (
           <ChangesPanel
             sessionId={sessionId}
-            canSend={mayReply ? blockedReason(session, connected, insideSession, asking) : 'Replies are off for remote devices at this level.'}
+            canSend={mayReply ? blockedReason(session, connected, insideSession, asking, props.sourceDown) : 'Replies are off for remote devices at this level.'}
             load={props.readChanges}
             onSend={(text) => {
               send(sessionId, text)

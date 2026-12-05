@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -28,6 +29,12 @@ type Backend interface {
 	CreateGroup(ctx context.Context, path, directory string) error
 	DeleteGroup(ctx context.Context, path string) error
 	Settings(ctx context.Context) ([]am.Setting, error)
+}
+
+// SourceSettings reads another source's agent-manager settings, so the
+// new session form offers that source's CLIs.
+type SourceSettings interface {
+	SettingsIn(ctx context.Context, source string) ([]am.Setting, error)
 }
 
 type Sessions interface {
@@ -85,14 +92,49 @@ func refuse(format string, args ...any) error {
 	return &send.Refused{Reason: reasonInvalid, Message: fmt.Sprintf(format, args...)}
 }
 
+// Options is the new session form's choices for the local source.
 func (m *Manager) Options(ctx context.Context) (Options, error) {
-	settings, err := m.Backend.Settings(ctx)
+	return m.OptionsFor(ctx, "")
+}
+
+// OptionsFor is the new session form's choices for a source; "" is local.
+// Another source's folders are not on this Mac, so it has no home.
+func (m *Manager) OptionsFor(ctx context.Context, source string) (Options, error) {
+	var settings []am.Setting
+	var err error
+	if source == "" {
+		settings, err = m.Backend.Settings(ctx)
+	} else if ss, ok := m.Backend.(SourceSettings); ok {
+		settings, err = ss.SettingsIn(ctx, source)
+	} else {
+		return Options{}, refuse("Sessions cannot be started in %s.", source)
+	}
 	if err != nil {
 		return Options{}, err
 	}
 	tools, def, wt := am.OfferedTools(settings)
-	home, _ := m.home()
-	return Options{Tools: tools, DefaultTool: def, WorktreeDefault: wt, Groups: m.Sessions.State().Groups, Home: home}, nil
+	groups, ok := groupsIn(m.Sessions.State(), source)
+	if !ok {
+		return Options{}, refuse("There is no source named %s.", source)
+	}
+	o := Options{Tools: tools, DefaultTool: def, WorktreeDefault: wt, Groups: groups}
+	if source == "" {
+		o.Home, _ = m.home()
+	}
+	return o, nil
+}
+
+// groupsIn is a source's groups; "" is local.
+func groupsIn(st hub.State, source string) ([]hub.GroupView, bool) {
+	if source == "" {
+		return st.Groups, true
+	}
+	for _, s := range st.Sources {
+		if s.Name == source {
+			return s.Groups, true
+		}
+	}
+	return nil, false
 }
 
 const (
@@ -116,7 +158,8 @@ func hasControl(s string) bool {
 
 // Spawn validates a new session and starts it.
 func (m *Manager) Spawn(ctx context.Context, r am.SpawnRequest) (am.Session, error) {
-	opts, err := m.Options(ctx)
+	r.Source = strings.TrimSpace(r.Source)
+	opts, err := m.OptionsFor(ctx, r.Source)
 	if err != nil {
 		return am.Session{}, err
 	}
@@ -144,7 +187,12 @@ func (m *Manager) Spawn(ctx context.Context, r am.SpawnRequest) (am.Session, err
 	if err := m.checkResume(&r); err != nil {
 		return am.Session{}, err
 	}
-	dir, err := m.existingDir(r.Directory)
+	var dir string
+	if r.Source == "" {
+		dir, err = m.existingDir(r.Directory)
+	} else {
+		dir, err = sourceDir(r.Directory)
+	}
 	if err != nil {
 		return am.Session{}, err
 	}
@@ -174,6 +222,9 @@ func (m *Manager) checkResume(r *am.SpawnRequest) error {
 	}
 	if !conversationID.MatchString(r.Resume) {
 		return refuse("That is not a conversation id.")
+	}
+	if r.Source != "" {
+		return refuse("Saved conversations can be resumed only on this Mac.")
 	}
 	if r.Tool != "claude" {
 		return refuse("Only Claude Code conversations can be resumed here.")
@@ -212,6 +263,20 @@ func (m *Manager) existingDir(p string) (string, error) {
 		return "", refuse("%s is not a directory.", p)
 	}
 	return p, nil
+}
+
+// sourceDir checks a directory inside another source. It is not on this
+// Mac, so only its form is checked; agent-manager there refuses one that
+// does not exist.
+func sourceDir(p string) (string, error) {
+	p = strings.TrimSpace(p)
+	switch {
+	case strings.ContainsFunc(p, unicode.IsControl):
+		return "", refuse("The directory path holds control characters.")
+	case !strings.HasPrefix(p, "/"):
+		return "", refuse("Choose a directory with a full path inside the source.")
+	}
+	return path.Clean(p), nil
 }
 
 func hasGroup(groups []hub.GroupView, path string) bool {
@@ -276,7 +341,8 @@ func (m *Manager) Act(ctx context.Context, id string, a Action) error {
 		}
 		err = m.Backend.Rename(ctx, id, name)
 	case "move":
-		if a.Group != "" && !hasGroup(st.Groups, a.Group) {
+		groups, _ := groupsIn(st, s.Source)
+		if a.Group != "" && !hasGroup(groups, a.Group) {
 			return refuse("Group %q does not exist.", a.Group)
 		}
 		if a.Group == s.Group {

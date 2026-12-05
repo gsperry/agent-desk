@@ -39,6 +39,7 @@ import (
 	"github.com/gsperry/agent-desk/internal/search"
 	"github.com/gsperry/agent-desk/internal/send"
 	"github.com/gsperry/agent-desk/internal/setup"
+	"github.com/gsperry/agent-desk/internal/sources"
 	"github.com/gsperry/agent-desk/internal/summary"
 	"github.com/gsperry/agent-desk/internal/sysstat"
 	"github.com/gsperry/agent-desk/internal/transcript"
@@ -87,6 +88,9 @@ type Config struct {
 	Conflicts ConflictSource
 	// Pastes stores images pasted into the composer.
 	Pastes PasteStore
+	// Sources reports sources.json and the paste folder for Settings. Nil
+	// shows only the local source.
+	Sources SourcesReporter
 	// History lists and reads every conversation on disk.
 	History HistorySource
 	Usage   UsageSource
@@ -189,7 +193,7 @@ type Overview interface {
 }
 
 type Lifecycle interface {
-	Options(ctx context.Context) (manage.Options, error)
+	OptionsFor(ctx context.Context, source string) (manage.Options, error)
 	Spawn(ctx context.Context, r am.SpawnRequest) (am.Session, error)
 	Act(ctx context.Context, id string, a manage.Action) error
 	CreateGroup(ctx context.Context, g manage.Group) error
@@ -242,6 +246,18 @@ type SessionSource interface {
 	State() hub.State
 	Subscribe() (<-chan hub.State, func())
 	Trigger()
+}
+
+// SourcesView is what Settings shows of sources.json: each source's name,
+// prefix and transcript folder, the last load's error, and the folder
+// pasted images go to. Desk only: a prefix is a command Agent Desk runs.
+type SourcesView struct {
+	sources.Info
+	PasteDir string `json:"pasteDir"`
+}
+
+type SourcesReporter interface {
+	Sources() SourcesView
 }
 
 type ManagerStarter interface {
@@ -342,6 +358,7 @@ func (s *Server) routes() {
 	s.route("GET /api/stats", remote.NeedRead, s.stats)
 	s.route("GET /api/setup", remote.NeedLocal, s.setupReport)
 	s.route("POST /api/setup", remote.NeedLocal, s.applySetup)
+	s.route("GET /api/sources", remote.NeedLocal, s.sourcesView)
 	s.route("GET /api/remote", remote.NeedRead, s.remoteSettings)
 	s.route("POST /api/remote", remote.NeedLocal, s.setRemoteSettings)
 	// The WebSocket only reads; it checks its own token locally.
@@ -794,7 +811,7 @@ func decode(w http.ResponseWriter, r *http.Request, limit int64, v any) bool {
 func (s *Server) spawnOptions(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	opts, err := s.cfg.Lifecycle.Options(ctx)
+	opts, err := s.cfg.Lifecycle.OptionsFor(ctx, r.URL.Query().Get("source"))
 	if writeRefusal(w, err) {
 		return
 	}
@@ -909,6 +926,14 @@ func (s *Server) readFile(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, f)
+}
+
+func (s *Server) sourcesView(w http.ResponseWriter, _ *http.Request) {
+	if s.cfg.Sources == nil {
+		writeJSON(w, http.StatusOK, SourcesView{Info: sources.Info{Config: sources.Config{Sources: []sources.Source{}}}})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.cfg.Sources.Sources())
 }
 
 // logOutcome records what a reply or answer did, so a failure the browser

@@ -140,3 +140,40 @@ func TestFailedProfileIsRetriedLater(t *testing.T) {
 		t.Fatalf("calls = %d, err = %v", calls, err)
 	}
 }
+
+func TestFindInSource(t *testing.T) {
+	local := t.TempDir()
+	ctr := t.TempDir()
+	id := "11111111-2222-4333-8444-555555555555"
+	write := func(path string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("{}\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	localPath := filepath.Join(local, "projects", "-Users-me-x", id+".jsonl")
+	ctrPath := filepath.Join(ctr, "-work-x", id+".jsonl")
+	write(localPath)
+	write(ctrPath)
+	profiled := false
+	l := &Locator{DefaultRoot: local, Profile: func(context.Context, string, string) (string, error) {
+		profiled = true
+		return "/inside/the/container", nil
+	}}
+	l.SetSources(map[string]string{"ctr": ctr})
+	if got, err := l.FindIn(context.Background(), "", id, ""); err != nil || got != localPath {
+		t.Fatalf("local: %q %v", got, err)
+	}
+	if got, err := l.FindIn(context.Background(), "ctr", id, "work"); err != nil || got != ctrPath {
+		t.Fatalf("ctr: %q %v", got, err)
+	}
+	if profiled {
+		t.Fatal("a container session's profile was looked up on the Mac")
+	}
+	if _, err := l.FindIn(context.Background(), "gone", id, ""); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unknown source: %v", err)
+	}
+}

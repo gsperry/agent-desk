@@ -23,6 +23,7 @@ const (
 	ReasonDraft          Reason = "draft"
 	ReasonSubagent       Reason = "subagent_view"
 	ReasonInsideSession  Reason = "inside_session"
+	ReasonExited         Reason = "exited"
 	ReasonEmpty          Reason = "empty"
 	ReasonTooLong        Reason = "too_long"
 	ReasonBusy           Reason = "busy"
@@ -75,7 +76,9 @@ func CheckStatus(s *hub.SessionView, insideSession bool) *Refused {
 	switch {
 	case s == nil:
 		return &Refused{ReasonUnknownSession, "This session no longer exists in agent-manager."}
-	case insideSession:
+	case insideSession && s.Source == "":
+		// Only the local agent-manager knows Agent Desk runs in one of its
+		// panes; another source's types for it as usual.
 		return &Refused{ReasonInsideSession, "Agent Desk is running inside an agent-manager session, where agent-manager refuses to type for you. Start it from a regular terminal."}
 	case !s.Running || s.Status == "dead":
 		return &Refused{ReasonNotRunning, "This session is not running. Revive it in agent-manager first."}
@@ -165,12 +168,35 @@ var subagentBox = regexp.MustCompile(`^❯[\s\x{00a0}]+Message @\S+…$`)
 
 // CheckPane refuses when the visible screen shows a dialog, or text already
 // typed into the agent's own composer, which a paste would append to.
+// exitedLine is what agent-manager prints when the agent's process ends
+// and it leaves a shell in the pane.
+const exitedLine = "agent-manager: agent exited"
+
+// agentExited reports a pane whose agent has ended: agent-manager's exit
+// line comes after the agent's last prompt rule, so what follows is a
+// shell. agent-manager can report such a session as running and idle.
+func agentExited(lines []string) bool {
+	exited, rule := -1, -1
+	for i, l := range lines {
+		if strings.Contains(l, exitedLine) {
+			exited = i
+		}
+		if isRule(l) {
+			rule = i
+		}
+	}
+	return exited > rule
+}
+
 func CheckPane(screen string) *Refused {
 	var lines []string
 	for _, l := range strings.Split(screen, "\n") {
 		if strings.TrimSpace(l) != "" {
 			lines = append(lines, l)
 		}
+	}
+	if agentExited(lines) {
+		return &Refused{ReasonExited, "The agent has exited and the pane is a shell, so text sent now would run as a command. Revive the session first."}
 	}
 	for _, l := range lines[max(len(lines)-footerLines, 0):] {
 		if dialogFooter.MatchString(l) {

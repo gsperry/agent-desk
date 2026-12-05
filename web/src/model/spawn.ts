@@ -69,6 +69,7 @@ export function resumeDefaults(id: string, directory: string): SpawnRequest {
 export function formProblem(r: SpawnRequest): string | null {
   const d = r.directory.trim()
   if (!d) return 'Choose a directory.'
+  if (r.source && !d.startsWith('/')) return `Use a full path inside ${r.source}, starting with /.`
   if (!d.startsWith('/') && !d.startsWith('~/')) return 'Use a full path, starting with / or ~/.'
   if (r.resume && r.worktree) return 'A resumed conversation runs in the directory it was saved in, not a new worktree.'
   if (r.resume && r.tool !== 'claude') return 'Only Claude Code conversations can be resumed.'

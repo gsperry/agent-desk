@@ -29,6 +29,7 @@ import (
 	"github.com/gsperry/agent-desk/internal/commands"
 	"github.com/gsperry/agent-desk/internal/conflicts"
 	"github.com/gsperry/agent-desk/internal/demo"
+	"github.com/gsperry/agent-desk/internal/fleet"
 	"github.com/gsperry/agent-desk/internal/grouping"
 	"github.com/gsperry/agent-desk/internal/history"
 	"github.com/gsperry/agent-desk/internal/hub"
@@ -44,6 +45,7 @@ import (
 	"github.com/gsperry/agent-desk/internal/send"
 	"github.com/gsperry/agent-desk/internal/server"
 	"github.com/gsperry/agent-desk/internal/setup"
+	"github.com/gsperry/agent-desk/internal/sources"
 	"github.com/gsperry/agent-desk/internal/summary"
 	"github.com/gsperry/agent-desk/internal/sysstat"
 	"github.com/gsperry/agent-desk/internal/tts"
@@ -59,6 +61,7 @@ func main() {
 	devOrigins := flag.String("dev-origin", "", "comma-separated extra trusted origins (development only)")
 	openBase := flag.String("open-base", "", "base URL to open instead of the server's own (development only)")
 	fixtures := flag.String("fixtures", "", "serve sessions from a fixture directory instead of agent-manager (testing only)")
+	sourcesFile := flag.String("sources", "", "sources.json to read instead of the one in Agent Desk's config folder")
 	showVersion := flag.Bool("version", false, "print the version")
 	exitWithStdin := flag.Bool("exit-with-stdin", false, "stop when standard input closes (the desktop app holds it open, so the server ends with the app even if the app is killed)")
 	demoMode := flag.Bool("demo", false, "try Agent Desk on made-up sessions: no agent-manager, tmux or Claude Code needed, and nothing real is read or changed")
@@ -86,6 +89,7 @@ func main() {
 		devOrigins:    splitList(*devOrigins),
 		openBase:      *openBase,
 		fixtures:      *fixtures,
+		sources:       *sourcesFile,
 		exitWithStdin: *exitWithStdin,
 	})
 	if err != nil {
@@ -104,6 +108,8 @@ type options struct {
 	devOrigins []string
 	openBase   string
 	fixtures   string
+	// sources overrides the sources.json path.
+	sources string
 	// exitWithStdin stops the server when standard input closes.
 	exitWithStdin bool
 }
@@ -135,9 +141,27 @@ func run(o options) error {
 	poller.Activity = transcriptActivity(transcripts.Locator)
 	poller.Interrupted = transcriptInterrupted(transcripts.Locator)
 	searcher := &search.Searcher{Sessions: poller, Locator: transcripts.Locator}
-	pastes, err := pasteStore(o.fixtures)
+	defaultPastes, err := pasteStore(o.fixtures)
 	if err != nil {
 		return err
+	}
+	pastes := &pasteDir{def: defaultPastes.Dir}
+	// Every session call goes through the router, which sends it to the
+	// session's source: the local agent-manager, or one reached through a
+	// prefix in sources.json.
+	router := &fleet.Router{Local: fleet.Conn{Name: sources.Local, Backend: client, Keys: keys(o.fixtures)}, Status: sourceStatus(poller)}
+	srcPath := o.sources
+	if srcPath == "" {
+		if srcPath, err = sourcesPath(o.fixtures); err != nil {
+			return err
+		}
+	}
+	srcControl := &sources.Controller{Path: srcPath, Expand: expandFixtures(o.fixtures), Apply: applySources(o.fixtures, poller, router, transcripts.Locator, pastes)}
+	if !o.demo {
+		srcControl.Load()
+		if e := srcControl.Info().Error; e != "" {
+			log.Printf("sources: %s", e)
+		}
 	}
 	remoteStore, err := remoteSettingsStore(o.fixtures)
 	if err != nil {
@@ -165,13 +189,13 @@ func run(o options) error {
 		DevOrigins:  o.devOrigins,
 		Assets:      web.Assets(),
 		Sessions:    poller,
-		Manager:     client,
+		Manager:     router,
 		Transcripts: transcripts,
-		Sender:      &send.Sender{Sessions: poller, Pane: client, Locks: locks},
-		Panes:       &pane.Answerer{Sessions: poller, Reader: client, Keys: keys(o.fixtures), Typer: client, Locks: locks},
+		Sender:      &send.Sender{Sessions: poller, Pane: router, Locks: locks},
+		Panes:       &pane.Answerer{Sessions: poller, Reader: router, Keys: router, Typer: router, Locks: locks},
 		Opener:      opener(o.fixtures, poller),
 		Searcher:    searcher,
-		Lifecycle:   &manage.Manager{Sessions: poller, Backend: client, Home: fixtureHome(o.fixtures)},
+		Lifecycle:   &manage.Manager{Sessions: poller, Backend: router, Home: fixtureHome(o.fixtures)},
 		Overview:    &overview.Overview{Sessions: poller, Locator: transcripts.Locator},
 		Conflicts:   &conflicts.Finder{Sessions: poller, Locator: transcripts.Locator},
 		Pastes:      pastes,
@@ -185,6 +209,7 @@ func run(o options) error {
 		Access:          &remote.AccessKeys{},
 		Commands:        commands.Lister{Root: transcripts.Locator.DefaultRoot},
 		Setup:           &setup.Checker{Backend: client, LookPath: lookPath(o.fixtures)},
+		Sources:         sourcesInfo{srcControl, pastes},
 		Stats:           statsSource(o.fixtures, sampler),
 		Speech:          speechSource(o.fixtures, remoteStore.Path),
 		// Browser tests reach the remote listener over plain HTTP.
@@ -229,6 +254,9 @@ func run(o options) error {
 	go poller.Run(ctx)
 	go transcripts.Run(ctx)
 	go cleanPastes(ctx, pastes)
+	if !o.demo {
+		go srcControl.Run(ctx)
+	}
 	if o.demo {
 		go (&demo.Live{Dir: o.fixtures}).Run(ctx)
 	}
@@ -273,7 +301,8 @@ func statPaths(sessions *hub.Poller) func() []string {
 		home, _ := os.UserHomeDir()
 		paths := []string{home}
 		for _, s := range sessions.State().Sessions {
-			if !s.Archived {
+			// Another source's folders are not on this Mac.
+			if !s.Archived && s.Source == "" {
 				paths = append(paths, s.Directory)
 			}
 		}
@@ -347,12 +376,12 @@ func newPoller(fixtures string) (*hub.Poller, backend, error) {
 
 // transcriptActivity is the transcript's modification time, for Claude
 // sessions whose transcript exists.
-func transcriptActivity(l *locate.Locator) func(context.Context, am.Session) (time.Time, bool) {
-	return func(ctx context.Context, s am.Session) (time.Time, bool) {
+func transcriptActivity(l *locate.Locator) func(context.Context, string, am.Session) (time.Time, bool) {
+	return func(ctx context.Context, source string, s am.Session) (time.Time, bool) {
 		if s.Tool != "claude" || s.AgentSessionID == "" {
 			return time.Time{}, false
 		}
-		path, err := l.Find(ctx, s.AgentSessionID, s.Environment)
+		path, err := l.FindIn(ctx, source, s.AgentSessionID, s.Environment)
 		if err != nil {
 			return time.Time{}, false
 		}
@@ -375,13 +404,13 @@ func fixtureHome(fixtures string) string {
 
 // transcriptInterrupted reports a Claude session whose transcript ends in
 // an interrupt.
-func transcriptInterrupted(l *locate.Locator) func(context.Context, am.Session) bool {
+func transcriptInterrupted(l *locate.Locator) func(context.Context, string, am.Session) bool {
 	interrupts := &hub.Interrupts{}
-	return func(ctx context.Context, s am.Session) bool {
+	return func(ctx context.Context, source string, s am.Session) bool {
 		if s.Tool != "claude" || s.AgentSessionID == "" {
 			return false
 		}
-		path, err := l.Find(ctx, s.AgentSessionID, s.Environment)
+		path, err := l.FindIn(ctx, source, s.AgentSessionID, s.Environment)
 		return err == nil && interrupts.Ended(path)
 	}
 }
@@ -622,7 +651,9 @@ func pasteStore(fixtures string) (paste.Store, error) {
 }
 
 // cleanPastes removes week-old pasted images at start and once a day.
-func cleanPastes(ctx context.Context, s paste.Store) {
+func cleanPastes(ctx context.Context, s interface {
+	Cleanup(age time.Duration, now time.Time) int
+}) {
 	const age = 7 * 24 * time.Hour
 	s.Cleanup(age, time.Now())
 	t := time.NewTicker(24 * time.Hour)

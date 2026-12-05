@@ -28,6 +28,10 @@ type Locator struct {
 	DefaultRoot string
 	Profile     ProfileVar
 
+	// sources maps another source's name to its projects folder, the
+	// folder holding <project>/<id>.jsonl.
+	sources map[string]string
+
 	mu       sync.Mutex
 	found    map[string]cached
 	profiles map[string]cached
@@ -72,22 +76,57 @@ func DefaultRoot() (string, error) {
 	return filepath.Join(home, ".claude"), nil
 }
 
-// Find returns the transcript path for a conversation, or ErrNotFound when
-// Claude has not written it yet (it appears after the first turn).
+// SetSources sets the projects folder of each source other than the
+// local one.
+func (l *Locator) SetSources(projects map[string]string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.sources = projects
+}
+
+// Projects is a source's projects folder: the local one's for "".
+func (l *Locator) Projects(ctx context.Context, source, environment string) (string, bool) {
+	if source == "" {
+		return filepath.Join(l.root(ctx, environment), "projects"), true
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	dir, ok := l.sources[source]
+	return dir, ok
+}
+
+// Find returns the transcript path for a local conversation, or
+// ErrNotFound when Claude has not written it yet (it appears after the
+// first turn).
 func (l *Locator) Find(ctx context.Context, id, environment string) (string, error) {
+	return l.FindIn(ctx, "", id, environment)
+}
+
+// FindIn is Find for a session of the named source; "" is local. Another
+// source's transcripts are in its projects folder only: its environment
+// profiles name folders inside the source, not on this Mac.
+func (l *Locator) FindIn(ctx context.Context, source, id, environment string) (string, error) {
 	if !validID.MatchString(id) {
 		return "", ErrNotFound
 	}
+	if source != "" {
+		environment = ""
+	}
+	key := source + "/" + id
 	now := l.clock()
 	l.mu.Lock()
-	hit, ok := l.found[id]
+	hit, ok := l.found[key]
 	l.mu.Unlock()
 	if ok && now.Before(hit.until) {
 		if _, err := os.Stat(hit.value); err == nil {
 			return hit.value, nil
 		}
 	}
-	matches, err := filepath.Glob(filepath.Join(l.root(ctx, environment), "projects", "*", id+".jsonl"))
+	projects, ok := l.Projects(ctx, source, environment)
+	if !ok {
+		return "", ErrNotFound
+	}
+	matches, err := filepath.Glob(filepath.Join(projects, "*", id+".jsonl"))
 	if err != nil {
 		return "", err
 	}
@@ -99,7 +138,7 @@ func (l *Locator) Find(ctx context.Context, id, environment string) (string, err
 	if l.found == nil {
 		l.found = map[string]cached{}
 	}
-	l.found[id] = cached{path, now.Add(recheck)}
+	l.found[key] = cached{path, now.Add(recheck)}
 	l.mu.Unlock()
 	return path, nil
 }

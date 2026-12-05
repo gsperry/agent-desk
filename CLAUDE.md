@@ -7,11 +7,12 @@ Background: [docs/integration-notes.md](docs/integration-notes.md) (how agent-ma
 ## Hard rules
 
 - **Never write to `~/.claude`.** Transcripts are read-only input.
-- **Never call the Anthropic API or any model API, and never ask for an API key.** Users run Claude Code on their own provider setup (Anthropic, Vertex AI, Bedrock), which the local CLIs already carry. Agent Desk only reads local files and runs local CLIs (`agent-manager`, `tmux`, `code`), apart from the network calls below. The one key it reads is the user's own text-to-speech key, which the user puts in `tts.json` themselves (read aloud, below); the UI never asks for it, and the key never reaches the page, a remote device or the log.
+- **Never call the Anthropic API or any model API, and never ask for an API key.** Users run Claude Code on their own provider setup (Anthropic, Vertex AI, Bedrock), which the local CLIs already carry. Agent Desk only reads local files and runs local CLIs (`agent-manager`, `tmux`, `code`, and each source's prefix from `sources.json`, such as `docker exec -i <container>`), apart from the network calls below. The one key it reads is the user's own text-to-speech key, which the user puts in `tts.json` themselves (read aloud, below); the UI never asks for it, and the key never reaches the page, a remote device or the log.
 - **Network calls are limited to two opt-in cases.** Cloudflare Access signing keys (`internal/remote/access.go`): fetched from `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs` only while remote access through Cloudflare is on, only when a request's token names a key not yet held or the held keys are a day old, at most once a minute, no redirects. Read aloud (`internal/tts`): only when `tts.json` in Agent Desk's config folder (owner-only, refused otherwise) holds an ElevenLabs key, one request to `https://api.elevenlabs.io` per press of a reply's Read aloud button, carrying that reply's text without its code (code blocks are left out, and an inline code span is read only when it is one plain word of letters); never automatic, no redirects, at most 20 a minute, repeated text served from memory, labelled as using the user's credits. Remote devices get the button only when the owner turns it on in Remote access on the desk. Agent Desk itself makes no other network call; fixture mode and tests use a stand-in that answers with silence.
 - **The one model call is catch-up summaries** (`internal/summary`): the user's own `claude -p`, only after the user turns summaries on in Settings and presses Catch me up, with no tools, no MCP servers, no session persistence and a one-line system prompt. Off by default, labelled as costing tokens. Never from a timer, a rule or a test (fixture mode answers with a canned result).
 - **Do not fork or vendor agent-manager.** Integrate through its CLI. Gaps that need upstream changes go in `docs/upstream/` as PR proposals.
 - **Every tmux call names the socket**: `tmux -L agentmgr`. A bare `tmux` hits the user's own server.
+- **Sources run through their prefix as arguments.** A non-local source's agent-manager and tmux calls are `prefix… agent-manager <args>`, an argument list, never a shell string; ids, prompts and keys stay separate arguments, and nothing from a transcript or a snapshot becomes part of a command. `sources.json` is owner-only (refused otherwise) and changes only in the file, never from the page; `/api/sources` is desk-only.
 - **The JSONL parser is tolerant.** Unknown or malformed records become raw items. Never crash on input, never silently drop a record. New record shapes get an anonymized sample in `testdata/` with the Claude Code version it came from.
 - **Send through `agent-manager type`**, gated on status and on a dialog check of the pane. Never `send`, which labels text as coming from another agent. A typed answer to a dialog's text option goes through `agent-manager type` too, only after a fresh read of the pane confirms that option is selected.
 - Keep the server's checks: loopback bind, token on every API request and WebSocket, Host check on every request, Origin check on state-changing requests and upgrades. The remote listener (off by default, an owner-only Unix socket; TCP only in fixture mode) keeps Host and HTTPS Origin checks, takes identity from the configured proxy only (Tailscale's login header, or a Cloudflare Access token verified in Agent Desk) instead of the token, and gates every route on its declared level; remote settings change only from the local listener.
@@ -42,19 +43,21 @@ Check every new sample for leaks before committing: grep it for names, hosts and
 ## Layout
 
 - `cmd/agent-desk`: flags, token, listener, browser open, fixture mode, `--demo`
-- `internal/run`: argv-only process runner with timeouts
+- `internal/run`: argv-only process runner with timeouts; `Prefixed` runs a command through a source's prefix
 - `internal/am`: agent-manager CLI client (`snapshot --json`, `serve --background`, `env show`) and the fixture client
 - `internal/grouping`: session to project (group, git repo via common dir, or directory)
-- `internal/locate`: conversation id to `<config>/projects/*/<id>.jsonl`
+- `internal/locate`: conversation id to `<config>/projects/*/<id>.jsonl`, or to a source's projects folder
+- `internal/sources`: `sources.json` (owner-only, reloaded on change), source names, and session ids namespaced as `<source>.<id>` (local ids stay bare)
+- `internal/fleet`: routes each session's agent-manager and tmux calls to its source; refuses a source that is unavailable
 - `internal/tail`: offset follower (partial lines, truncation, replacement, deletion)
 - `internal/transcript`: tolerant JSONL parser to typed items
-- `internal/hub`: session poller (1 s plus hook-file events, transcript activity) and live transcripts
+- `internal/hub`: session poller (1 s plus hook-file events, transcript activity; each other source in its own loop with a 3 s deadline and backoff to 30 s) and live transcripts
 - `internal/manage`: spawn (and resume), kill, revive, archive, move and groups through agent-manager, validated against current state; folder names under the home folder for the directory field (desk only)
 - `internal/agents`: subagents of a conversation (`subagents/*.meta.json`), status from task notifications, and their transcripts
 - `internal/overview`: per-session summary from the transcript tail, cached by size and mtime
 - `internal/changes`: read-only git changes for a session (ext diff, textconv, repo filter drivers, hooks and fsmonitor disabled; GIT_ variables dropped), parsed into hunks
 - `internal/conflicts`: files written by more than one live session, from transcript tails
-- `internal/paste`: pasted images, type sniffed from bytes, owner-only, cleaned after 7 days
+- `internal/paste`: pasted images, type sniffed from bytes, owner-only, cleaned after 7 days; the folder is `pasteDir` in `sources.json`, so containers can mount it read-only at the same path
 - `internal/history`: every conversation on disk (listing cached by size and mtime) and read-only paging
 - `internal/export`: transcript to Markdown
 - `internal/usage`: tokens, time and reported cost by day, model and conversation, followed incrementally per file
