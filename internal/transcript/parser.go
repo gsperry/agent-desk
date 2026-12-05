@@ -31,6 +31,7 @@ var metaFields = map[string][]string{
 	"ai-title":        {"aiTitle"},
 	"custom-title":    {"customTitle"},
 	"agent-name":      {"agentName"},
+	"agent-color":     {"agentColor"},
 	"mode":            {"mode"},
 	"permission-mode": {"permissionMode"},
 	"pr-link":         {"prNumber", "prUrl", "prRepository"},

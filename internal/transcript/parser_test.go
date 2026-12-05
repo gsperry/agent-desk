@@ -588,3 +588,12 @@ func TestUnfinished(t *testing.T) {
 		}
 	}
 }
+
+// /color writes the session's prompt bar color (Claude Code 2.1.332); it is
+// metadata, not an unrecognized event.
+func TestAgentColorIsMetadata(t *testing.T) {
+	items := NewParser().Line([]byte(`{"type":"agent-color","agentColor":"cyan","sessionId":"0b1c2d3e-0000-4000-8000-0000000000c0"}`))
+	if len(items) != 1 || items[0].Kind == KindRaw {
+		t.Fatalf("items = %+v", items)
+	}
+}

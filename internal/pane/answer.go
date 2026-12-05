@@ -22,8 +22,9 @@ import (
 // the subagent selected in Claude Code's agent list, and is sent only by
 // StopAgent once the list's hint offers "x to stop". s applies a model
 // choice to the session only, and is sent only by SetModel once the
-// picker's footer offers "s to use this session only".
-var AllowedKeys = map[string]bool{"Up": true, "Down": true, "Enter": true, "Escape": true, "Left": true, "Right": true, "C-u": true, "x": true, "s": true}
+// picker's footer offers "s to use this session only". Space and Tab are
+// pressed only in a panel whose footer offers them (see Panel).
+var AllowedKeys = map[string]bool{"Up": true, "Down": true, "Enter": true, "Escape": true, "Left": true, "Right": true, "C-u": true, "x": true, "s": true, "Space": true, "Tab": true}
 
 // pressKeys are the keys a key answer may press.
 var pressKeys = map[string]bool{"Up": true, "Down": true, "Enter": true, "Escape": true}
@@ -95,15 +96,21 @@ type Reader interface {
 	ReadStyled(ctx context.Context, id string) (string, error)
 }
 
-// Screen is what the live pane shows.
+// Screen is what the live pane shows: a question when one is up, and a
+// panel a slash command opened, if any. A panel can hold a list read as a
+// question (the actions for one MCP server, the points /rewind offers), so
+// both can be set; the list is chosen from as a question, and the footer's
+// keys are pressed as the panel's.
 type Screen struct {
 	Text   string  `json:"text"`
 	Dialog *Dialog `json:"dialog,omitempty"`
+	Panel  *Panel  `json:"panel,omitempty"`
 }
 
 // Answer is a reply to a dialog: choose an option by index, confirming its
 // label still matches; answer a text option with text; press one allowed
-// key; or step to the previous or next question (Key Left or Right).
+// key; or step to the previous or next question (Key Left or Right). A
+// panel action presses one key a panel's footer offers.
 type Answer struct {
 	Action string `json:"action"`
 	Index  int    `json:"index"`
@@ -192,7 +199,7 @@ func (a *Answerer) Screen(ctx context.Context, id string) (Screen, error) {
 			}
 		}
 	}
-	return Screen{Text: tail(text, screenLines), Dialog: d}, nil
+	return Screen{Text: tail(text, screenLines), Dialog: d, Panel: ParsePanel(text)}, nil
 }
 
 // Styled returns the whole screen with its color escape sequences, for a
@@ -284,6 +291,12 @@ func (a *Answerer) Answer(ctx context.Context, id string, ans Answer) error {
 		err := a.answerText(ctx, id, ans)
 		a.Sessions.Trigger()
 		return err
+	case "panel":
+		k, err := a.panelKey(ctx, id, ans)
+		if err != nil {
+			return err
+		}
+		keys = k
 	default:
 		return &send.Refused{Reason: reasonBadKey, Message: "Unknown answer."}
 	}
@@ -294,6 +307,26 @@ func (a *Answerer) Answer(ctx context.Context, id string, ans Answer) error {
 	err := a.Keys.Send(ctx, id, keys...)
 	a.Sessions.Trigger()
 	return err
+}
+
+// panelKey presses one key in a panel a slash command opened: only a key
+// its footer offers, and only on the panel the user saw.
+func (a *Answerer) panelKey(ctx context.Context, id string, ans Answer) ([]string, error) {
+	text, err := a.Reader.Read(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("could not read the session's screen, so nothing was pressed: %w", err)
+	}
+	p := ParsePanel(text)
+	if p == nil {
+		return nil, &send.Refused{Reason: reasonNoDialog, Message: "The panel is no longer open."}
+	}
+	if ans.Fingerprint == "" || p.Fingerprint != ans.Fingerprint {
+		return nil, &send.Refused{Reason: reasonChanged, Message: "The panel on screen changed. Check it again before pressing a key."}
+	}
+	if !p.takes(ans.Key) {
+		return nil, &send.Refused{Reason: reasonBadKey, Message: fmt.Sprintf("This panel does not offer %q.", ans.Key)}
+	}
+	return []string{ans.Key}, nil
 }
 
 // tabKeys moves to the question at ans.Index, whose label must be

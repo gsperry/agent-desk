@@ -1,0 +1,30 @@
+     - Set up project management in an app or script that doesn't exist yet
+     - Something else, such as cloning an existing project
+  2. Project key and name. Lowercase, hyphens, starting with a letter, for example support-ai. Tell me which
+     team, service, or region it's for so I can check it against the naming patterns.
+  3. Stack, if code is involved. Python, Node.js/TypeScript, Go, or none. If you point me at a repo, I'll look at
+     its config and SDK patterns before writing anything.
+
+  Once you answer, I'll create the project, fetch its environments to confirm, and pull the server-side SDK key
+  for the environment you choose. I won't write any keys to files until you confirm where they should go.
+
+✻ Cooked for 4s · done 7:55 AM
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  plugin:tracker:tracker
+  MCP server
+
+  Status:        ✔ connected
+  Auth:          ✔ authenticated
+  Protocol:      2026-07-28
+  URL:           https://mcp.example.com
+  Plugin:        mcp-tracker
+  Capabilities:  26 tools · 141 resources
+
+  ❯ View tools
+    Re-authenticate
+    Clear authentication
+    Reconnect
+    Disable in this project
+    Back
+
+  ↑/↓ to navigate · Enter to select · Esc to go back

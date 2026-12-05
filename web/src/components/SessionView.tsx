@@ -79,6 +79,9 @@ interface Props {
 // A session reading waiting has its screen checked this often.
 const waitingCheckMs = 1500
 
+// A session at rest has its screen checked this often for a panel.
+const panelCheckMs = 2000
+
 // screenKey remembers whether a pane a question opened shows the raw
 // screen or only the question and its answers.
 const screenKey = 'agent-desk:terminal-screen'
@@ -187,10 +190,31 @@ export function SessionView(props: Props) {
     }
   }, [waiting, readScreen, sessionId])
   const questionUp = waiting && asking !== false
+  // A slash command such as /mcp opens a panel while agent-manager reports
+  // the session idle, so a session at rest has its screen read too, less
+  // often, and a panel opens the pane on its own.
+  const atRest = session?.running === true && (session.status === 'idle' || session.status === 'finished' || session.status === 'interrupted')
+  const [panelSeen, setPanelSeen] = useState<{ sessionId: string; up: boolean } | null>(null)
+  useEffect(() => {
+    if (!atRest) return
+    let live = true
+    const check = () => {
+      void readScreen(sessionId).then((r) => {
+        if (live) setPanelSeen({ sessionId, up: r.screen?.panel !== undefined })
+      })
+    }
+    check()
+    const t = setInterval(check, panelCheckMs)
+    return () => {
+      live = false
+      clearInterval(t)
+    }
+  }, [atRest, readScreen, sessionId])
+  const panelUp = atRest && panelSeen?.sessionId === sessionId && panelSeen.up
   // The pane opens on its own for a question, or when a reply was refused
   // because a dialog is on screen that the status did not show.
   const dialogRefusal = pending.some((p) => p.state === 'failed' && p.reason === 'dialog')
-  const forced = questionUp || dialogRefusal
+  const forced = questionUp || dialogRefusal || panelUp
   const paneOpen = session?.running === true && (showPane || forced)
   // In a pane a question opened, the raw screen is hidden unless chosen.
   const [screenOn, setScreenOnState] = useState(() => localStorage.getItem(screenKey) === 'on')
