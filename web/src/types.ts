@@ -243,6 +243,15 @@ export interface ChangedFile {
   hunks: { oldStart: number; oldLines: number; newStart: number; newLines: number; lines: string[] }[]
 }
 
+// FileText is a text file read for the viewer. Version changes with the
+// file; an unchanged file comes back without its text.
+export interface FileText {
+  path: string
+  version: string
+  text?: string
+  unchanged?: boolean
+}
+
 export interface Changes {
   repo: string
   branch: string

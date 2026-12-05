@@ -4,11 +4,13 @@ import type { Pending } from '../model/pending'
 import { buildHeader } from '../model/transcript'
 import type { SessionView as Session } from '../types'
 import type { PathRef } from '../model/paths'
-import { OpenPathContext, SessionDirContext } from '../session-context'
+import { OpenPathContext, SessionDirContext, type PathOpener } from '../session-context'
+import { insideDir } from '../model/fileview'
+import { FileView } from './FileView'
 import type { Answer, GroupView, Screen, SessionAction } from '../types'
 import { AgentLinksContext } from '../agents-context'
 import { agentCounts } from '../model/agents'
-import type { CatchUp, Changes, ModelOptions, ModelResult, SlashCommand, SubAgent } from '../types'
+import type { CatchUp, Changes, FileText, ModelOptions, ModelResult, SlashCommand, SubAgent } from '../types'
 import type { ModelControl } from './ModelDialog'
 import { AgentsPanel } from './AgentsPanel'
 import { NotesPanel } from './NotesPanel'
@@ -58,6 +60,7 @@ interface Props {
   agents: SubAgent[] | null
   onOpenAgent: (agentId: string) => void
   readChanges: (id: string, mode: Changes['mode']) => Promise<{ data?: Changes; error?: string }>
+  readFile: (id: string, path: string, known?: string) => Promise<{ file?: FileText; error?: string; reason?: string }>
   conflicts: Conflict[]
   sessions: Session[]
   pasteImage: (image: Blob) => Promise<{ path?: string; error?: string }>
@@ -82,7 +85,25 @@ export function SessionView(props: Props) {
   const { session, sessionId, doc, pending, connected, insideSession, follow, unfollow, loadOlder, send, dismiss, readScreen, answer, openPath } = props
   const remoteInfo = useRemote()
   const mayReply = can(remoteInfo, 'reply')
-  const openHere = useCallback(
+  const local = can(remoteInfo, 'local')
+  // viewing is the file shown over the conversation; nonce reopens it
+  // fresh when the same link is clicked again.
+  // It belongs to one session and is not shown in another.
+  const [viewingIn, setViewing] = useState<{ sessionId: string; ref: PathRef; nonce: number } | null>(null)
+  const viewing = viewingIn?.sessionId === sessionId ? viewingIn : null
+  const dir = session?.directory
+  const opener = useMemo<PathOpener>(
+    () => ({
+      open: (ref, editor) => {
+        if (editor && local) openPath(sessionId, ref)
+        else setViewing({ sessionId, ref, nonce: Date.now() })
+      },
+      editor: local,
+      accepts: local ? () => true : (ref) => insideDir(ref.path, dir),
+    }),
+    [openPath, sessionId, local, dir],
+  )
+  const openInEditor = useCallback(
     (ref: PathRef) => {
       openPath(sessionId, ref)
     },
@@ -185,7 +206,7 @@ export function SessionView(props: Props) {
   }
 
   return (
-    <OpenPathContext.Provider value={can(remoteInfo, 'local') ? openHere : null}>
+    <OpenPathContext.Provider value={opener}>
     <SessionDirContext.Provider value={session.directory}>
     <AgentLinksContext.Provider value={agentLinks}>
     <PinsContext.Provider value={session.agentSessionId ? pins : null}>
@@ -340,6 +361,7 @@ export function SessionView(props: Props) {
               </button>
             </section>
           )}
+          <div className="transcript-host">
           {d.items.length > 0 || pending.length > 0 ? (
             <Transcript
               sessionId={sessionId}
@@ -373,6 +395,21 @@ export function SessionView(props: Props) {
           ) : (
             <div className="empty">{emptyText(session, d)}</div>
           )}
+          {viewing && (
+            <FileView
+              key={viewing.nonce}
+              sessionId={sessionId}
+              target={viewing.ref}
+              dir={session.directory}
+              read={props.readFile}
+              openInEditor={local ? openInEditor : undefined}
+              accepts={opener.accepts}
+              onClose={() => {
+                setViewing(null)
+              }}
+            />
+          )}
+          </div>
           {paneOpen && (
             <LivePane
               sessionId={sessionId}

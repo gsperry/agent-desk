@@ -126,6 +126,18 @@ func TestRemoteAdmission(t *testing.T) {
 	}
 }
 
+func TestRemoteFileStaysInTheFolder(t *testing.T) {
+	o := &fakeOpener{}
+	s := newTestServer(t, Config{Remote: remoteOn(remote.LevelAnswer), Opener: o})
+	rec := doRemote(t, s, remoteReq{"GET", "/api/sessions/a1/file?path=README.md", "", remoteHost, "", "dev@example.com"})
+	if rec.Code != 200 {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
+	}
+	if !o.read.Inside || o.read.SessionID != "a1" || o.read.Path != "README.md" {
+		t.Fatalf("read = %+v, want Inside for a remote caller", o.read)
+	}
+}
+
 func TestRemoteSettingsStayOnTheDesk(t *testing.T) {
 	rc := remoteOn(remote.LevelReply)
 	s := newTestServer(t, Config{Remote: rc})
@@ -313,6 +325,7 @@ func TestRouteNeeds(t *testing.T) {
 		"POST /api/groups":                                 remote.NeedManage,
 		"POST /api/groups/delete":                          remote.NeedManage,
 		"GET /api/search":                                  remote.NeedRead,
+		"GET /api/sessions/{id}/file":                      remote.NeedRead,
 		"POST /api/open":                                   remote.NeedLocal,
 		"POST /api/manager/start":                          remote.NeedManage,
 		"GET /api/remote":                                  remote.NeedRead,

@@ -1,9 +1,10 @@
-import { memo, type ReactNode } from 'react'
+import { memo, useMemo, type MouseEvent, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { remarkBreaks } from './breaks'
+import { slug } from '../model/fileview'
 import { parsePathRef } from '../model/paths'
-import { useOpenPath } from '../session-context'
+import { pathTitle, useOpenPath, wantsEditor } from '../session-context'
 import { CodeBlock } from './CodeBlock'
 
 interface HastNode {
@@ -44,17 +45,17 @@ const components: Components = {
 
 // InlineCode turns code that names a file into a link that opens it.
 function InlineCode({ children }: { children?: ReactNode }) {
-  const openPath = useOpenPath()
+  const opener = useOpenPath()
   const text = typeof children === 'string' ? children : ''
-  const ref = openPath && text ? parsePathRef(text) : null
-  if (!ref || !openPath) return <code>{children}</code>
+  const ref = opener && text ? parsePathRef(text) : null
+  if (!ref || !opener?.accepts(ref)) return <code>{children}</code>
   return (
     <button
       type="button"
       className="path-link"
-      title={`Open in VS Code${ref.line ? ` at line ${String(ref.line)}` : ''}`}
-      onClick={() => {
-        openPath(ref)
+      title={pathTitle(opener, ref)}
+      onClick={(e) => {
+        opener.open(ref, wantsEditor(e))
       }}
     >
       <code>{children}</code>
@@ -66,6 +67,58 @@ export const Markdown = memo(function Markdown({ text }: { text: string }) {
   return (
     <div className="markdown">
       <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={components}>
+        {text}
+      </ReactMarkdown>
+    </div>
+  )
+})
+
+// headingIdPrefix keeps document heading ids apart from the app's own.
+export const headingIdPrefix = 'doc-'
+
+function heading(Tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') {
+  return function Heading({ node, children }: { node?: unknown; children?: ReactNode }) {
+    return <Tag id={headingIdPrefix + slug(textOf(node as HastNode))}>{children}</Tag>
+  }
+}
+
+// DocumentMarkdown shows a Markdown file. Unlike a reply, single line
+// breaks join as Markdown means them, headings carry ids for #links, links
+// go through onLink, and images show their description (the page loads
+// no outside images).
+export const DocumentMarkdown = memo(function DocumentMarkdown({ text, onLink }: { text: string; onLink: (href: string | undefined, e: MouseEvent<HTMLAnchorElement>) => void }) {
+  const docComponents = useMemo<Components>(
+    () => ({
+      pre: components.pre,
+      code: components.code,
+      h1: heading('h1'),
+      h2: heading('h2'),
+      h3: heading('h3'),
+      h4: heading('h4'),
+      h5: heading('h5'),
+      h6: heading('h6'),
+      a({ href, children }) {
+        return (
+          <a
+            href={href}
+            onClick={(e) => {
+              e.preventDefault()
+              onLink(href, e)
+            }}
+          >
+            {children}
+          </a>
+        )
+      },
+      img({ alt }) {
+        return <span className="doc-image">{alt ? `[image: ${alt}]` : '[image]'}</span>
+      },
+    }),
+    [onLink],
+  )
+  return (
+    <div className="markdown document">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={docComponents}>
         {text}
       </ReactMarkdown>
     </div>

@@ -5,7 +5,7 @@ import { toolPathRef } from '../model/paths'
 import { toolLabel } from '../model/transcript'
 import { initiallyOpen } from '../model/viewprefs'
 import { useAgentLinks } from '../agents-context'
-import { useOpenPath, useSessionDir } from '../session-context'
+import { pathTitle, useOpenPath, useSessionDir, wantsEditor } from '../session-context'
 import { useViewPrefs } from '../viewprefs-context'
 import type { Item } from '../types'
 import { CodeBlock } from './CodeBlock'
@@ -105,13 +105,13 @@ export function ToolCall({ use, result, live }: Props) {
           View transcript
         </button>
       )}
-      {fileRef && openPath && (
+      {fileRef && openPath?.accepts(fileRef) && (
         <button
           type="button"
           className="tool-open"
-          title={`Open ${fileRef.path} in VS Code`}
-          onClick={() => {
-            openPath(fileRef)
+          title={pathTitle(openPath, fileRef)}
+          onClick={(e) => {
+            openPath.open(fileRef, wantsEditor(e))
           }}
         >
           Open
