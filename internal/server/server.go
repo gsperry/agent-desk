@@ -73,7 +73,7 @@ type Config struct {
 	Sender Sender
 	// Panes serves the live pane.
 	Panes Panes
-	// Opener opens files in the editor.
+	// Opener opens files in the editor and reads them for the viewer.
 	Opener Opener
 	// Searcher searches transcripts.
 	Searcher Searcher
@@ -204,6 +204,7 @@ type Searcher interface {
 
 type Opener interface {
 	Open(ctx context.Context, req open.Request) error
+	Read(req open.ReadRequest) (*open.File, error)
 }
 
 type Sender interface {
@@ -316,6 +317,7 @@ func (s *Server) routes() {
 	s.route("POST /api/sessions/{id}/model", remote.NeedReply, s.setModel)
 	s.route("GET /api/sessions/{id}/changes", remote.NeedRead, s.changes)
 	s.route("GET /api/sessions/{id}/commands", remote.NeedRead, s.sessionCommands)
+	s.route("GET /api/sessions/{id}/file", remote.NeedRead, s.readFile)
 	s.route("POST /api/paste", remote.NeedLocal, s.paste)
 	s.route("GET /api/conflicts", remote.NeedRead, s.conflicts)
 	s.route("GET /api/conversations", remote.NeedRead, s.conversations)
@@ -894,6 +896,19 @@ func (s *Server) open(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// readFile returns a text file for the viewer. Remote callers see only
+// files inside the session's folder.
+func (s *Server) readFile(w http.ResponseWriter, r *http.Request) {
+	_, remoteCaller := remoteFrom(r.Context())
+	q := r.URL.Query()
+	f, err := s.cfg.Opener.Read(open.ReadRequest{SessionID: r.PathValue("id"), Path: q.Get("path"), Known: q.Get("known"), Inside: remoteCaller})
+	if writeRefusal(w, err) {
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, f)
 }
 
 // logOutcome records what a reply or answer did, so a failure the browser

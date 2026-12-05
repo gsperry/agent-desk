@@ -386,6 +386,7 @@ function Desk({ token }: { token: string }) {
   const loadOverview = useCallback(() => store.overview(), [store])
   const pasteImage = useCallback((image: Blob) => store.paste(image), [store])
   const readChanges = useCallback((id: string, mode: 'uncommitted' | 'branch') => store.changes(id, mode), [store])
+  const readFile = useCallback((id: string, path: string, known?: string) => store.readFile(id, path, known), [store])
   const goHome = useCallback(() => {
     history.pushState(null, '', '/')
     setSelected(null)
@@ -567,6 +568,7 @@ function Desk({ token }: { token: string }) {
                 run={runSearch}
                 around={around}
                 openPath={openPath}
+                readFile={readFile}
                 onOpenSession={select}
                 onClose={() => {
                   setSearchText('')
@@ -682,6 +684,7 @@ function Desk({ token }: { token: string }) {
                     openAgent(selected, id)
                   }}
                   readChanges={readChanges}
+                  readFile={readFile}
                   conflicts={selected ? (conflicts[selected] ?? []) : []}
                   sessions={sessions}
                   pasteImage={pasteImage}

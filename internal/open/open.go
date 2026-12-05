@@ -1,4 +1,5 @@
-// Package open opens a file from a transcript in VS Code.
+// Package open opens a file from a transcript in VS Code, or reads it for
+// the viewer.
 package open
 
 import (
@@ -76,12 +77,7 @@ func (o *Opener) resolve(req Request) (string, error) {
 		}
 	}
 	if !filepath.IsAbs(p) {
-		dir := ""
-		for _, s := range o.Sessions.State().Sessions {
-			if s.ID == req.SessionID {
-				dir = s.Directory
-			}
-		}
+		dir := o.sessionDir(req.SessionID)
 		if dir == "" {
 			return "", &send.Refused{Reason: reasonNotFound, Message: fmt.Sprintf("Cannot resolve %s without the session's directory.", p)}
 		}
@@ -98,6 +94,15 @@ func (o *Opener) resolve(req Request) (string, error) {
 		return "", &send.Refused{Reason: reasonBadRequest, Message: fmt.Sprintf("%s is a directory; only files open from here.", p)}
 	}
 	return p, nil
+}
+
+func (o *Opener) sessionDir(id string) string {
+	for _, s := range o.Sessions.State().Sessions {
+		if s.ID == id {
+			return s.Directory
+		}
+	}
+	return ""
 }
 
 func findCode() (string, error) {

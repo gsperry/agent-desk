@@ -144,7 +144,7 @@ Agent Desk answers by pressing keys through agent-manager's tmux server (`tmux -
 ## Search, files and settings
 
 - **Search:** the box at the top of the sidebar (or `/`) searches every Claude session's transcript: prompts, replies, thinking, tool input and tool output. Click a result to see it in context, then open the session.
-- **Files:** inline code that names a file, and the Open button on file tools, open the file in VS Code at the right line (`code -g path:line`). Relative paths resolve against the session's directory. If `code` is not on your PATH, run "Shell Command: Install 'code' command in PATH" in VS Code.
+- **Files:** inline code that names a file, and the Open button on file tools, show the file over the conversation: Markdown formatted (or as source), other text files as numbered, colored lines with the linked line marked. Links between Markdown files open in the viewer, the view follows edits as they land, and Esc or × closes it. Command-click, or the viewer's Open in VS Code, opens the file in VS Code at the right line (`code -g path:line`). Relative paths resolve against the session's directory. If `code` is not on your PATH, run "Shell Command: Install 'code' command in PATH" in VS Code.
 - **Settings** (gear in the sidebar): theme (system, light or dark, with a light theme, Paper or Classic, and a dark theme, Ember, Graphite or Slate), font size, reading width, and whether each kind of tool call and thinking starts expanded or collapsed.
 
 ## Remote access
@@ -159,7 +159,7 @@ Open `https://<your-mac>.<tailnet>.ts.net/` on a device signed in to your tailne
 
 Or reach it from any browser through a **Cloudflare Tunnel** on a domain you have in Cloudflare. In Cloudflare Zero Trust, add a self-hosted Access application for a name such as `desk.example.com` with a policy for your email. In Settings → Remote access choose Cloudflare Tunnel, enter the team name, the application's audience tag, your email and the host name, and save. Settings then shows the ingress to give a `cloudflared` tunnel, pointing at the same socket and requiring Access. Agent Desk verifies Access's signed token on every request, fetching your team's public signing keys from Cloudflare to do so. Cloudflare can read the traffic; Tailscale cannot. Run `cloudflared` as your own account, since the socket is yours only. Use one proxy at a time: when switching, stop the other one.
 
-Whichever proxy you use, choose what remote devices may do: **Read and answer** (read everything, answer waiting prompts, including typed answers to questions), **Reply** (also send replies and interrupt a working agent) or **Start and stop** (also manage sessions). Settings, rules, catch-up summaries, opening files, pasting images and browsing folders stay on the desk at every level, and the level can only be changed on the desk.
+Whichever proxy you use, choose what remote devices may do: **Read and answer** (read everything, answer waiting prompts, including typed answers to questions), **Reply** (also send replies and interrupt a working agent) or **Start and stop** (also manage sessions). Remote devices can view files inside a session's folder; settings, rules, catch-up summaries, opening files in the editor, pasting images and browsing folders stay on the desk at every level, and the level can only be changed on the desk.
 
 ## Catch-up summaries
 

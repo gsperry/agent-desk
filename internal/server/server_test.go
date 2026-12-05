@@ -163,13 +163,22 @@ func (f *fakePanes) StopAgent(_ context.Context, _ string, t pane.AgentTarget) e
 }
 
 type fakeOpener struct {
-	req open.Request
-	err error
+	req  open.Request
+	read open.ReadRequest
+	err  error
 }
 
 func (f *fakeOpener) Open(_ context.Context, req open.Request) error {
 	f.req = req
 	return f.err
+}
+
+func (f *fakeOpener) Read(req open.ReadRequest) (*open.File, error) {
+	f.read = req
+	if f.err != nil {
+		return nil, f.err
+	}
+	return &open.File{Path: req.Path, Version: "1-1", Text: "# Notes\n"}, nil
 }
 
 type fakeSearcher struct {
@@ -589,6 +598,28 @@ func TestOpenRoute(t *testing.T) {
 	s.Handler().ServeHTTP(httptest.NewRecorder(), req)
 	if o.req != (open.Request{SessionID: "a1", Path: "src/x.go", Line: 4}) {
 		t.Fatalf("req = %+v", o.req)
+	}
+}
+
+func TestReadFileRoute(t *testing.T) {
+	o := &fakeOpener{}
+	s := newTestServer(t, Config{Opener: o})
+	req := httptest.NewRequest("GET", "/api/sessions/a1/file?path=docs%2Fplan.md&known=1-0", nil)
+	req.Host = "127.0.0.1:7317"
+	req.Header.Set("Authorization", "Bearer "+testToken)
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"text":"# Notes\n"`) {
+		t.Fatalf("status %d body %s", rec.Code, rec.Body.String())
+	}
+	if o.read != (open.ReadRequest{SessionID: "a1", Path: "docs/plan.md", Known: "1-0"}) {
+		t.Fatalf("read = %+v; a local caller is not limited to the folder", o.read)
+	}
+	refused := newTestServer(t, Config{Opener: &fakeOpener{err: &send.Refused{Reason: "binary"}}})
+	rec = httptest.NewRecorder()
+	refused.Handler().ServeHTTP(rec, req)
+	if rec.Code != 409 {
+		t.Fatalf("refusal status %d", rec.Code)
 	}
 }
 

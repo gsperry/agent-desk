@@ -3892,6 +3892,7 @@ mark {
   font-family: var(--font-mono);
   font-size: 0.8em;
   white-space: pre-wrap;
+}
 
 /* Model and effort dialog */
 
@@ -3919,4 +3920,161 @@ mark {
 .model-choice-desc {
   grid-column: 2;
   font-size: 0.85em;
+}
+
+/* File viewer: a file shown over the conversation */
+
+.transcript-host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.file-view {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  outline: none;
+}
+
+.search-view .file-view {
+  z-index: 6;
+}
+
+.file-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-side);
+}
+
+.file-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.file-close {
+  padding: 0 0.4rem;
+  border: none;
+  background: none;
+  color: var(--subtle);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.file-close:hover {
+  color: var(--text);
+}
+
+.file-note {
+  margin: 0;
+  padding: 0.4rem 1rem;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 0.85rem;
+}
+
+.file-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.file-loading,
+.file-failure {
+  max-width: var(--reading-width);
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+}
+
+.file-failure .secondary {
+  margin-top: 0.5rem;
+}
+
+.file-doc {
+  max-width: var(--reading-width);
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 3rem;
+}
+
+.markdown.document {
+  line-height: 1.6;
+}
+
+.markdown.document h1 {
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.6rem;
+}
+
+.markdown.document h2 {
+  margin-top: 1.6rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.3rem;
+}
+
+.markdown.document h3 {
+  font-size: 1.1rem;
+}
+
+.markdown.document a {
+  color: var(--accent);
+}
+
+.doc-image {
+  color: var(--subtle);
+  font-style: italic;
+}
+
+.file-code pre {
+  margin: 0;
+  padding: 0.6rem 0;
+  background: transparent !important;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  counter-reset: line;
+}
+
+.file-code .line {
+  display: block;
+  min-height: 1.55em;
+  padding-right: 1rem;
+  white-space: pre;
+}
+
+.file-code .line::before {
+  display: inline-block;
+  width: 3.5rem;
+  margin-right: 1rem;
+  padding-right: 0.5rem;
+  color: var(--subtle);
+  text-align: right;
+  counter-increment: line;
+  content: counter(line);
+  user-select: none;
+}
+
+.file-code .line.target {
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.file-code pre.plain,
+.file-code pre.plain .line {
+  color: var(--text);
 }

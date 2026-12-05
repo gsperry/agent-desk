@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { blockSeqs, splitMatches } from '../model/highlight'
 import type { PathRef } from '../model/paths'
 import { buildBlocks } from '../model/transcript'
 import { BlockView } from '../render/Blocks'
-import { OpenPathContext } from '../session-context'
-import type { Page, SearchHit, SearchResult } from '../types'
+import { OpenPathContext, type PathOpener } from '../session-context'
+import type { FileText, Page, SearchHit, SearchResult } from '../types'
+import { can, useRemote } from '../remote-context'
+import { FileView } from './FileView'
 
 interface Props {
   query: string
@@ -13,6 +15,7 @@ interface Props {
   run: (q: string, archived: boolean) => Promise<{ result?: SearchResult; error?: string }>
   around: (sessionId: string, uuid: string) => Promise<Page | null>
   openPath: (sessionId: string, ref: PathRef) => void
+  readFile: (sessionId: string, path: string, known?: string) => Promise<{ file?: FileText; error?: string; reason?: string }>
   onOpenSession: (id: string) => void
   onClose: () => void
 }
@@ -42,6 +45,24 @@ export function SearchView(props: Props) {
   const { query, archived, onArchived, run, onClose } = props
   const [state, setState] = useState<{ query: string; archived: boolean; result?: SearchResult; error?: string } | null>(null)
   const [openHit, setOpenHit] = useState<string | null>(null)
+  // viewing is a file opened from an excerpt, shown over the results.
+  const [viewing, setViewing] = useState<{ sessionId: string; ref: PathRef; nonce: number } | null>(null)
+  const local = can(useRemote(), 'local')
+  const { openPath, readFile } = props
+  const openFrom = useCallback(
+    (sessionId: string): PathOpener | null =>
+      local
+        ? {
+            open: (ref, editor) => {
+              if (editor) openPath(sessionId, ref)
+              else setViewing({ sessionId, ref, nonce: Date.now() })
+            },
+            editor: true,
+            accepts: () => true,
+          }
+        : null,
+    [local, openPath],
+  )
 
   useEffect(() => {
     let live = true
@@ -116,18 +137,33 @@ export function SearchView(props: Props) {
                       {splitMatches(hit.snippet, query).map((p, i) => (p.match ? <mark key={i}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
                     </span>
                   </button>
-                  {open && <Excerpt hit={hit} {...props} />}
+                  {open && <Excerpt hit={hit} {...props} opener={openFrom(hit.sessionId)} />}
                 </li>
               )
             })}
           </ul>
         </div>
       </div>
+      {viewing && (
+        <FileView
+          key={viewing.nonce}
+          sessionId={viewing.sessionId}
+          target={viewing.ref}
+          read={readFile}
+          openInEditor={(ref) => {
+            openPath(viewing.sessionId, ref)
+          }}
+          accepts={() => true}
+          onClose={() => {
+            setViewing(null)
+          }}
+        />
+      )}
     </main>
   )
 }
 
-function Excerpt({ hit, around, openPath, onOpenSession }: Props & { hit: SearchHit }) {
+function Excerpt({ hit, around, opener, onOpenSession }: Props & { hit: SearchHit; opener: PathOpener | null }) {
   const [page, setPage] = useState<Page | null | undefined>(undefined)
   const box = useRef<HTMLDivElement>(null)
   const target = useRef<HTMLDivElement>(null)
@@ -153,20 +189,13 @@ function Excerpt({ hit, around, openPath, onOpenSession }: Props & { hit: Search
     if (b && t) b.scrollTop = t.offsetTop - b.offsetTop - 24
   }, [blocks])
 
-  const openHere = useMemo(
-    () => (ref: PathRef) => {
-      openPath(hit.sessionId, ref)
-    },
-    [openPath, hit.sessionId],
-  )
-
   return (
     <div className="excerpt">
       <div className="excerpt-scroll" ref={box}>
         {page === undefined && <p className="muted">Loading context…</p>}
         {page === null && <p className="muted">Could not load this part of the transcript.</p>}
         {page && items.length === 0 && <p className="muted">This message is no longer in the transcript.</p>}
-        <OpenPathContext.Provider value={openHere}>
+        <OpenPathContext.Provider value={opener}>
           {blocks.map((b) => {
             const isTarget = targetSeq !== undefined && blockSeqs(b).includes(targetSeq)
             return (

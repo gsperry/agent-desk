@@ -37,6 +37,7 @@ A setting with three levels, cumulative:
 - The setting is changed only from a local client (loopback, local token). A remote client can see the level but never change it, and the server rejects the change from a remote request regardless of what the UI shows.
 - Default: Read and answer. Remote access as a whole stays off until turned on locally.
 - Enforced in the server per route, not in the UI: every state-changing route declares the level it needs.
+- Read and answer includes viewing a text file the transcript names, only inside the session's folder (symlinks resolved on the server).
 - Never remote, at any level: changing settings, rules, catch-up summaries (they spend tokens), opening files in the editor, pasting images.
 
 ## Phone push notifications (deferred)

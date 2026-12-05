@@ -73,16 +73,20 @@ test('collapse defaults decide how tool calls start', async ({ page }) => {
   await expect(bash.locator('.tool-body')).toContainText('hello-from-bash')
 })
 
-test('file paths open in the editor, and a missing file says so', async ({ page }) => {
+test('Command-click opens VS Code; a plain click views the file', async ({ page }) => {
   await open(page, 'a0000009')
-  await page.getByRole('button', { name: '/etc/hosts', exact: true }).click()
+  await page.getByRole('button', { name: '/etc/hosts', exact: true }).click({ modifiers: ['ControlOrMeta'] })
   await expect.poll(opened).toBe('code -g /etc/hosts\n')
   const read = page.locator('.tool').filter({ hasText: 'Read' })
   await read.hover()
-  await read.getByRole('button', { name: 'Open' }).click()
+  await read.getByRole('button', { name: 'Open' }).click({ modifiers: ['ControlOrMeta'] })
   await expect.poll(opened).toBe('code -g /etc/hosts\ncode -g /etc/hosts:3\n')
   await page.getByRole('button', { name: '/nonexistent/missing.go', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('does not exist')
+  const viewer = page.getByRole('region', { name: 'File /nonexistent/missing.go' })
+  await expect(viewer).toContainText('does not exist')
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+  expect(opened()).toBe('code -g /etc/hosts\ncode -g /etc/hosts:3\n')
 })
 
 test('search finds a phrase, shows it in context and opens the session', async ({ page }) => {

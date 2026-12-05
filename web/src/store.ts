@@ -9,7 +9,7 @@ import { parseSummaries, type SummarySettings } from './model/summaries'
 import { defaultNotifier, type Notifier, type Permission } from './notify'
 import { statAlerts, type Level } from './model/stats'
 import type { RemoteSettings, RemoteStatus } from './components/RemoteAccess'
-import type { Answer, CatchUp, Changes, Conversation, ModelOptions, ModelResult, SlashCommand, Item, Page, UsageReport, Screen, SearchResult, ServerMessage, SessionAction, SessionView, SetupReport, SpawnOptions, SpeechStatus, SystemStats, SpawnRequest, SubAgent, Summary } from './types'
+import type { Answer, CatchUp, Changes, Conversation, FileText, ModelOptions, ModelResult, SlashCommand, Item, Page, UsageReport, Screen, SearchResult, ServerMessage, SessionAction, SessionView, SetupReport, SpawnOptions, SpeechStatus, SystemStats, SpawnRequest, SubAgent, Summary } from './types'
 
 export interface Prefs {
   notify: boolean
@@ -468,6 +468,20 @@ export class Store {
       const res = await apiFetch(this.token, `/api/sessions/${encodeURIComponent(sessionId)}/changes?mode=${mode}`)
       const body = (await res.json().catch(() => ({}))) as Changes & SendRefusal
       return res.ok ? { data: body } : { error: body.message ?? body.error ?? `HTTP ${String(res.status)}` }
+    } catch (e) {
+      return { error: errorText(e) }
+    }
+  }
+
+  // readFile reads a text file for the viewer. With known, an unchanged
+  // file comes back without its text.
+  async readFile(sessionId: string, path: string, known?: string): Promise<{ file?: FileText; error?: string; reason?: string }> {
+    const params = new URLSearchParams({ path })
+    if (known) params.set('known', known)
+    try {
+      const res = await apiFetch(this.token, `/api/sessions/${encodeURIComponent(sessionId)}/file?${params.toString()}`)
+      const body = (await res.json().catch(() => ({}))) as FileText & SendRefusal
+      return res.ok ? { file: body } : { error: body.message ?? body.error ?? `HTTP ${String(res.status)}`, reason: body.reason }
     } catch (e) {
       return { error: errorText(e) }
     }
