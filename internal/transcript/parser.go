@@ -360,6 +360,32 @@ func originKind(raw json.RawMessage) string {
 	return ""
 }
 
+var (
+	bashStdout = regexp.MustCompile(`(?s)<bash-stdout>(.*?)</bash-stdout>`)
+	bashStderr = regexp.MustCompile(`(?s)<bash-stderr>(.*?)</bash-stderr>`)
+)
+
+// shellOutput reads a bash mode record, which holds both streams:
+// <bash-stdout>…</bash-stdout><bash-stderr>…</bash-stderr>. It joins them,
+// stdout first, and reports output found only on stderr, as from a
+// command that failed.
+func shellOutput(text string) (string, bool) {
+	var stdout, stderr string
+	if m := bashStdout.FindStringSubmatch(text); m != nil {
+		stdout = strings.TrimSpace(m[1])
+	}
+	if m := bashStderr.FindStringSubmatch(text); m != nil {
+		stderr = strings.TrimSpace(m[1])
+	}
+	switch {
+	case stdout == "":
+		return stderr, stderr != ""
+	case stderr == "":
+		return stdout, false
+	}
+	return stdout + "\n" + stderr, false
+}
+
 func (p *Parser) classifyUserText(base Item, r record, text string) Item {
 	it := base
 	trimmed := strings.TrimSpace(text)
@@ -397,7 +423,12 @@ func (p *Parser) classifyUserText(base Item, r record, text string) Item {
 		case "bash-input":
 			return notice("bash-input", m[2])
 		case "bash-stdout", "bash-stderr":
-			return notice("bash-output", m[2])
+			out, failed := shellOutput(trimmed)
+			n := notice("bash-output", out)
+			if failed {
+				n.Meta = map[string]any{"stderr": true}
+			}
+			return n
 		case "local-command-caveat", "system-reminder", "ide_opened_file", "ide_selection", "user-prompt-submit-hook":
 			return notice(m[1], m[2])
 		}

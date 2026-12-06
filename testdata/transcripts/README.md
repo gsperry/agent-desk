@@ -12,6 +12,7 @@ Real Claude Code transcripts, anonymized with `go run ./tools/anonymize`. Struct
 | `mid-turn-message.jsonl` | 2.1.325 | 1 | A message typed to a running subagent: a meta user record wrapping the text in Claude Code's "sent a new message while you were working" note |
 | `pasted-content.jsonl` | 2.1.331 | 1 | A multi-line reply typed into the pane: the text arrives wrapped in `<pasted_content id="…">…</pasted_content id="…">`; made-up words |
 | `agent-color.jsonl` | 2.1.332 | 5 | `/color cyan` and the record it writes, the session's prompt bar color; made-up ids |
+| `bash-mode.jsonl` | 2.1.332 | 6 | Two `!` commands (bash mode) and the replies: `<bash-input>` keeps the space typed after `!`, and a failing command's output is all in `<bash-stderr>` with `<bash-stdout>` empty |
 | `edge-cases.jsonl` | n/a | 12 | Hand-written malformed and unknown records |
 
 Add a sample when Claude Code introduces a record shape the parser does not know, and record its version here.

@@ -45,6 +45,14 @@ function recorded(it: Item): string | undefined {
   return undefined
 }
 
+// matchKey is the text a reply and its record compare by. A shell line
+// (bash mode) compares by its command: Claude Code records "! ls" as " ls",
+// so spaces after the "!" do not count.
+export function matchKey(text: string): string {
+  const t = normalize(text)
+  return t.startsWith('!') ? '!' + t.slice(1).trim() : t
+}
+
 // isCommand is a slash command. Claude Code runs some (/model, /clear)
 // without writing a record, so an accepted command is not flagged as
 // unconfirmed.
@@ -62,11 +70,11 @@ export function reconcile(pending: Pending[], items: Item[]): Pending[] {
   const used = new Set<number>()
   const prompts = items.flatMap((it) => {
     const text = recorded(it)
-    return text === undefined ? [] : [{ it, text: normalize(text) }]
+    return text === undefined ? [] : [{ it, text: matchKey(text) }]
   })
   const remaining = pending.filter((p) => {
     if (p.state === 'failed') return true
-    const want = normalize(p.text)
+    const want = matchKey(p.text)
     const match = prompts.find(({ it, text }) => {
       if (used.has(it.seq)) return false
       if (text !== want) return false
