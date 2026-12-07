@@ -83,6 +83,15 @@ describe('commands and shell lines', () => {
     expect(reconcile([pending('!git status')], [notice(1, 'bash-input', 'git status')])).toEqual([])
   })
 
+  it.each(['! git status', '!  git status ', '!git status'])('confirms %j however it is spaced after the !', (text) => {
+    expect(reconcile([pending(text)], [notice(1, 'bash-input', 'git status')])).toEqual([])
+  })
+
+  it('keeps spaces inside a shell command significant', () => {
+    const p = [pending('!git  status')]
+    expect(reconcile(p, [notice(1, 'bash-input', 'git status')])).toBe(p)
+  })
+
   it('does not confirm a reply against other notices', () => {
     const p = [pending('/compact')]
     expect(reconcile(p, [notice(1, 'command-output', '/compact')])).toBe(p)

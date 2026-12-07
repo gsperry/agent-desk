@@ -237,6 +237,56 @@ func TestLine(t *testing.T) {
 			check: labelIs("bash-input"),
 		},
 		{
+			name:  "shell input keeps the command without the space after !",
+			line:  `{"type":"user","uuid":"b2","message":{"content":"<bash-input> ls -la</bash-input>"}}`,
+			kinds: []Kind{KindNotice},
+			check: func(t *testing.T, it []Item) {
+				if it[0].Label != "bash-input" || it[0].Text != "ls -la" {
+					t.Fatalf("%q %q", it[0].Label, it[0].Text)
+				}
+			},
+		},
+		{
+			name:  "shell output on stdout",
+			line:  `{"type":"user","uuid":"b3","message":{"content":"<bash-stdout>bang-out</bash-stdout><bash-stderr></bash-stderr>"}}`,
+			kinds: []Kind{KindNotice},
+			check: func(t *testing.T, it []Item) {
+				if it[0].Label != "bash-output" || it[0].Text != "bang-out" || it[0].Meta != nil {
+					t.Fatalf("%q %q %v", it[0].Label, it[0].Text, it[0].Meta)
+				}
+			},
+		},
+		{
+			name:  "shell output only on stderr is a failure",
+			line:  `{"type":"user","uuid":"b4","message":{"content":"<bash-stdout></bash-stdout><bash-stderr>line1\nls: /nope: No such file or directory\n</bash-stderr>"}}`,
+			kinds: []Kind{KindNotice},
+			check: func(t *testing.T, it []Item) {
+				if it[0].Text != "line1\nls: /nope: No such file or directory" || it[0].Meta["stderr"] != true {
+					t.Fatalf("%q %v", it[0].Text, it[0].Meta)
+				}
+			},
+		},
+		{
+			name:  "shell output on both streams",
+			line:  `{"type":"user","uuid":"b5","message":{"content":"<bash-stdout>out</bash-stdout><bash-stderr>warn</bash-stderr>"}}`,
+			kinds: []Kind{KindNotice},
+			check: func(t *testing.T, it []Item) {
+				if it[0].Text != "out\nwarn" || it[0].Meta != nil {
+					t.Fatalf("%q %v", it[0].Text, it[0].Meta)
+				}
+			},
+		},
+		{
+			name:  "shell output with nothing",
+			line:  `{"type":"user","uuid":"b6","message":{"content":"<bash-stdout></bash-stdout><bash-stderr></bash-stderr>"}}`,
+			kinds: []Kind{KindNotice},
+			check: func(t *testing.T, it []Item) {
+				if it[0].Label != "bash-output" || it[0].Text != "" {
+					t.Fatalf("%q %q", it[0].Label, it[0].Text)
+				}
+			},
+		},
+		{
 			name:  "no-content placeholder is dropped",
 			line:  `{"type":"assistant","uuid":"nc","message":{"id":"m9","content":[{"type":"text","text":"(no content)"}]}}`,
 			kinds: nil,
@@ -527,6 +577,14 @@ func TestSamples(t *testing.T) {
 				}
 				return
 			}
+			if filepath.Base(path) == "bash-mode.jsonl" {
+				// Shell lines and replies, no typed prompt; see
+				// TestBashModeSample.
+				if counts[KindNotice] != 4 || counts[KindText] == 0 {
+					t.Fatalf("bash mode = %v", counts)
+				}
+				return
+			}
 			if filepath.Base(path) == "peer-handback.jsonl" {
 				// A subagent's report: the clean report text, its agent
 				// and task id, not the delivery wrapper.
@@ -595,5 +653,45 @@ func TestAgentColorIsMetadata(t *testing.T) {
 	items := NewParser().Line([]byte(`{"type":"agent-color","agentColor":"cyan","sessionId":"0b1c2d3e-0000-4000-8000-0000000000c0"}`))
 	if len(items) != 1 || items[0].Kind == KindRaw {
 		t.Fatalf("items = %+v", items)
+	}
+}
+
+// TestBashModeSample reads bash mode records written by Claude Code
+// 2.1.332: "! cmd" is recorded with the space after the "!", and a failing
+// command's output arrives on stderr with stdout empty.
+func TestBashModeSample(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/transcripts/bash-mode.jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := NewParser()
+	var notices []Item
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		for _, it := range p.Line([]byte(line)) {
+			if it.Kind == KindRaw {
+				t.Fatalf("raw item %q", it.Raw)
+			}
+			if it.Kind == KindNotice {
+				notices = append(notices, it)
+			}
+		}
+	}
+	if len(notices) != 4 {
+		t.Fatalf("notices %+v", notices)
+	}
+	for _, n := range notices {
+		if strings.Contains(n.Text, "<bash-") || strings.Contains(n.Text, "</bash-") {
+			t.Fatalf("tags left in %q", n.Text)
+		}
+	}
+	in, out := notices[2], notices[3]
+	if in.Label != "bash-input" || strings.HasPrefix(in.Text, " ") {
+		t.Fatalf("input %q %q", in.Label, in.Text)
+	}
+	if out.Label != "bash-output" || out.Meta["stderr"] != true || out.Text == "" {
+		t.Fatalf("output %q %q %v", out.Label, out.Text, out.Meta)
+	}
+	if notices[1].Meta != nil {
+		t.Fatalf("stdout output marked as an error: %v", notices[1].Meta)
 	}
 }

@@ -204,8 +204,17 @@ const noticeLabels: Record<string, string> = {
 }
 
 function Notice({ item }: { item: Item }) {
-  const label = noticeLabels[item.label ?? ''] ?? item.label ?? 'Notice'
+  const failed = item.label === 'bash-output' && item.meta?.stderr === true
+  const label = failed ? 'Shell error' : (noticeLabels[item.label ?? ''] ?? item.label ?? 'Notice')
   const text = item.text ?? ''
+  if (item.label === 'bash-output' && text === '') {
+    return (
+      <p className="notice">
+        <span className="notice-label">{label}</span> <span className="muted">no output</span>
+      </p>
+    )
+  }
+  if (failed) return <Expandable className="notice notice-error" label={label} summary={summarize(text)} body={<pre className="notice-body">{text}</pre>} />
   if (item.label === 'command' || item.label === 'interrupted' || item.label === 'bash-input') {
     return (
       <p className="notice">
