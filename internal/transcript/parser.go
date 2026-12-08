@@ -24,6 +24,9 @@ var skipped = map[string]bool{
 	// session-owner names the account and organization a session belongs to,
 	// written when a session is moved to another machine. No reading value.
 	"session-owner": true,
+	// api-request-route names the provider and credential type a request
+	// went to (Claude Code 2.1.337).
+	"api-request-route": true,
 }
 
 // metaFields maps metadata record types to the fields the header reads.

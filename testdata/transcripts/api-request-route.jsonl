@@ -1,0 +1,2 @@
+{"type":"api-request-route","provider":"vertex","credential":"cloud","sessionId":"0b1c2d3e-0000-4000-8000-0000000000d1"}
+{"type":"api-request-route","provider":"anthropic","credential":"oauth","sessionId":"0b1c2d3e-0000-4000-8000-0000000000d1"}
