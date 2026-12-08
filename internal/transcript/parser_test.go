@@ -577,6 +577,13 @@ func TestSamples(t *testing.T) {
 				}
 				return
 			}
+			if filepath.Base(path) == "api-request-route.jsonl" {
+				// Request bookkeeping: counted, never shown.
+				if len(items) != 0 {
+					t.Fatalf("api-request-route items = %+v", items)
+				}
+				return
+			}
 			if filepath.Base(path) == "bash-mode.jsonl" {
 				// Shell lines and replies, no typed prompt; see
 				// TestBashModeSample.
