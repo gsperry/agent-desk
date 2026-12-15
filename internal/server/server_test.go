@@ -126,6 +126,8 @@ type fakePanes struct {
 	modelSet [2]string
 	// interrupted is set when Interrupt is called.
 	interrupted bool
+	// typed records Type's input.
+	typed pane.Interactive
 }
 
 func (f *fakePanes) Screen(context.Context, string) (pane.Screen, error) { return f.screen, f.err }
@@ -139,6 +141,11 @@ func (f *fakePanes) Answer(_ context.Context, _ string, a pane.Answer) error {
 
 func (f *fakePanes) Interrupt(context.Context, string) error {
 	f.interrupted = true
+	return f.err
+}
+
+func (f *fakePanes) Type(_ context.Context, _ string, in pane.Interactive) error {
+	f.typed = in
 	return f.err
 }
 
@@ -1258,5 +1265,29 @@ func TestWebSocket(t *testing.T) {
 				t.Fatalf("first message = %+v", first)
 			}
 		})
+	}
+}
+
+func TestTerminalKeysRoute(t *testing.T) {
+	p := &fakePanes{}
+	s := newTestServer(t, Config{Panes: p})
+	post := func(body string) int {
+		req := httptest.NewRequest("POST", "/api/sessions/a1/terminal/keys", strings.NewReader(body))
+		req.Host = "127.0.0.1:7317"
+		req.Header.Set("Origin", "http://127.0.0.1:7317")
+		req.Header.Set("Authorization", "Bearer "+testToken)
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if code := post(`{"data":"\u001b[Z","shell":true}`); code != 200 || p.typed != (pane.Interactive{Data: "\x1b[Z", Shell: true}) {
+		t.Fatalf("status %d, typed %+v", code, p.typed)
+	}
+	if code := post(`{`); code != 400 {
+		t.Fatalf("bad body: %d", code)
+	}
+	p.err = &send.Refused{Reason: pane.ReasonExitedShell, Message: "shell"}
+	if code := post(`{"data":"ls"}`); code != 409 {
+		t.Fatalf("refusal: %d", code)
 	}
 }

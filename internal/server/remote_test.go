@@ -332,6 +332,7 @@ func TestRouteNeeds(t *testing.T) {
 		"POST /api/manager/start":                          remote.NeedManage,
 		"GET /api/remote":                                  remote.NeedRead,
 		"GET /api/sources":                                 remote.NeedLocal,
+		"POST /api/sessions/{id}/terminal/keys":            remote.NeedLocal,
 		"POST /api/remote":                                 remote.NeedLocal,
 		"POST /api/sessions/{id}/agents/{agent}/message":   remote.NeedReply,
 		"POST /api/sessions/{id}/agents/{agent}/stop":      remote.NeedReply,
@@ -692,5 +693,14 @@ func TestRemoteRefusesCrossSiteRequests(t *testing.T) {
 				t.Fatalf("status %d, want %d", rec.Code, tt.want)
 			}
 		})
+	}
+}
+
+func TestRemoteCannotType(t *testing.T) {
+	p := &fakePanes{}
+	s := newTestServer(t, Config{Remote: remoteOn(remote.LevelManage), Panes: p})
+	rec := doRemote(t, s, remoteReq{"POST", "/api/sessions/a1/terminal/keys", `{"data":"x"}`, remoteHost, "https://" + remoteHost, "dev@example.com"})
+	if rec.Code != 403 || p.typed.Data != "" {
+		t.Fatalf("status %d, typed %+v", rec.Code, p.typed)
 	}
 }

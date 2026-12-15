@@ -189,6 +189,17 @@ func agentExited(lines []string) bool {
 	return exited > rule
 }
 
+// ShellExited reports a screen whose agent has exited, leaving a shell.
+func ShellExited(screen string) bool {
+	var lines []string
+	for _, l := range strings.Split(screen, "\n") {
+		if strings.TrimSpace(l) != "" {
+			lines = append(lines, l)
+		}
+	}
+	return agentExited(lines)
+}
+
 func CheckPane(screen string) *Refused {
 	var lines []string
 	for _, l := range strings.Split(screen, "\n") {

@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Answer, Screen } from '../types'
 import { StyledTerminal } from './StyledTerminal'
 import { asTyped } from './asTyped'
+import { KeyQueue } from '../model/keyqueue'
 import { panelButtons } from '../model/panel'
 import { can, useRemote } from '../remote-context'
 
@@ -15,6 +16,9 @@ interface Props {
   // session view holds it so its Terminal button can toggle it too.
   screenOn: boolean
   onScreenOn: (on: boolean) => void
+  // typeKeys sends what is typed in the interactive terminal; absent on a
+  // remote device, which gets no Interactive switch.
+  typeKeys?: (id: string, data: string, opts: { paste: boolean; shell: boolean }) => Promise<{ error?: string; reason?: string }>
 }
 
 const colorKey = 'agent-desk:terminal-color'
@@ -25,7 +29,7 @@ const refreshMs = 1000
 // LivePane shows the agent's terminal screen and answers dialogs on it. It
 // is the one place Agent Desk shows terminal text. Without onClose it was
 // opened by a waiting session, and the screen itself can be hidden.
-export function LivePane({ sessionId, read, answer, readStyled, onClose, screenOn, onScreenOn }: Props) {
+export function LivePane({ sessionId, read, answer, readStyled, onClose, screenOn, onScreenOn, typeKeys }: Props) {
   const [color, setColor] = useState(() => localStorage.getItem(colorKey) === 'on')
   const [screen, setScreen] = useState<Screen | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -35,6 +39,46 @@ export function LivePane({ sessionId, read, answer, readStyled, onClose, screenO
   const [tick, setTick] = useState(0)
   const pre = useRef<HTMLPreElement>(null)
   const answerBox = useRef<HTMLTextAreaElement>(null)
+  // interactive sends what is typed in the terminal to the session. It is
+  // off each time the pane opens; shellOk is the user's go-ahead to type
+  // into a pane whose agent has exited; typeNote says why keys stopped.
+  const [interactive, setInteractive] = useState(false)
+  const [shellOk, setShellOk] = useState(false)
+  const [typeNote, setTypeNote] = useState<{ text: string; shell: boolean } | null>(null)
+  const queue = useRef<KeyQueue | null>(null)
+  const shellRef = useRef(false)
+  useEffect(() => {
+    shellRef.current = shellOk
+  }, [shellOk])
+  useEffect(() => {
+    if (!interactive || !typeKeys) return
+    const q = new KeyQueue(async (data) => {
+      const r = await typeKeys(sessionId, data, { paste: false, shell: shellRef.current })
+      if (r.error) {
+        q.drop()
+        setTypeNote({ text: r.error, shell: r.reason === 'exited_shell' })
+      } else setTypeNote(null)
+    })
+    queue.current = q
+    return () => {
+      q.drop()
+      queue.current = null
+    }
+  }, [interactive, typeKeys, sessionId])
+  const onKeys = useCallback(
+    (data: string, paste: boolean) => {
+      if (!typeKeys) return
+      if (!paste) {
+        queue.current?.push(data)
+        return
+      }
+      void queue.current?.flush().then(async () => {
+        const r = await typeKeys(sessionId, data, { paste: true, shell: shellRef.current })
+        setTypeNote(r.error ? { text: r.error, shell: r.reason === 'exited_shell' } : null)
+      })
+    },
+    [typeKeys, sessionId],
+  )
 
   useEffect(() => {
     let live = true
@@ -92,12 +136,27 @@ export function LivePane({ sessionId, read, answer, readStyled, onClose, screenO
   const remote = useRemote()
   const panelKeys = panel && can(remote, 'reply') ? panelButtons(panel) : []
   // A screen whose question could not be read is always shown.
-  const showScreen = onClose !== undefined || screenOn || panel !== undefined || (screen !== null && !asking)
+  const showScreen = interactive || onClose !== undefined || screenOn || panel !== undefined || (screen !== null && !asking)
+  const canType = typeKeys !== undefined
   return (
-    <section className="live-pane" aria-label="Terminal">
+    <section className={interactive ? 'live-pane interactive' : 'live-pane'} aria-label="Terminal">
       <header className="live-head">
         <span>{panel ? panel.title || 'Panel' : asking && onClose === undefined ? 'Question' : 'Terminal'}</span>
-        {showScreen && (
+        {canType && (
+          <button
+            type="button"
+            className={interactive ? 'chip chip-button interactive-toggle on' : 'chip chip-button interactive-toggle'}
+            aria-pressed={interactive}
+            title={interactive ? 'Stop sending what you type to the session' : 'Type straight into the session: every key, Esc, Tab, Ctrl+C and arrows included'}
+            onClick={() => {
+              setInteractive(!interactive)
+              setTypeNote(null)
+            }}
+          >
+            Interactive
+          </button>
+        )}
+        {showScreen && !interactive && (
           <button
             type="button"
             className="link-button color-toggle"
@@ -130,9 +189,31 @@ export function LivePane({ sessionId, read, answer, readStyled, onClose, screenO
           </button>
         )}
       </header>
+      {interactive && (
+        <p className="interactive-note">
+          Typing goes to the session, every key included. Turn Interactive off to stop.
+        </p>
+      )}
+      {typeNote && (
+        <p className="live-message">
+          {typeNote.text}
+          {typeNote.shell && (
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                setShellOk(true)
+                setTypeNote(null)
+              }}
+            >
+              Type in the shell anyway
+            </button>
+          )}
+        </p>
+      )}
       {showScreen &&
-        (color ? (
-          <StyledTerminal sessionId={sessionId} read={readStyled} />
+        (interactive || color ? (
+          <StyledTerminal sessionId={sessionId} read={readStyled} onKeys={interactive ? onKeys : undefined} />
         ) : (
           <pre ref={pre} className="live-screen">
             {screen?.text ?? 'Reading the screen…'}

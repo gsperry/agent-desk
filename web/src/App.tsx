@@ -399,6 +399,7 @@ function Desk({ token }: { token: string }) {
   const pasteImage = useCallback((image: Blob) => store.paste(image), [store])
   const readChanges = useCallback((id: string, mode: 'uncommitted' | 'branch') => store.changes(id, mode), [store])
   const readFile = useCallback((id: string, path: string, known?: string) => store.readFile(id, path, known), [store])
+  const typeKeys = useCallback((id: string, data: string, opts: { paste: boolean; shell: boolean }) => store.typeKeys(id, data, opts), [store])
   const goHome = useCallback(() => {
     history.pushState(null, '', '/')
     setSelected(null)
@@ -699,6 +700,7 @@ function Desk({ token }: { token: string }) {
                   }}
                   readChanges={readChanges}
                   readFile={readFile}
+                  typeKeys={typeKeys}
                   conflicts={selected ? (conflicts[selected] ?? []) : []}
                   sessions={sessions}
                   pasteImage={pasteImage}

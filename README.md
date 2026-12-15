@@ -139,6 +139,8 @@ When a session waits on a permission prompt or a question, a Terminal panel open
 
 "Color" in the panel shows the screen as the terminal draws it, colors included, through `agent-manager read --styled`. It is read-only: nothing typed there reaches the agent.
 
+**Interactive** (on the desk only) makes the panel a terminal you can type in, for whatever Agent Desk does not handle yet: every key goes to the session as you type it, Esc, Tab, Shift+Tab, Ctrl+C and arrows included, and a paste arrives as one paste. The screen refreshes four times a second while it is on. It is off each time the panel opens; turn it off to go back to the read-only screen. If the agent has exited and the pane is a shell, Agent Desk asks before sending keys there.
+
 Agent Desk answers by pressing keys through agent-manager's tmux server (`tmux -L agentmgr send-keys`), limited to Up, Down, Enter and Escape, plus Left and Right to move between the questions of a prompt with several and Ctrl+U to clear an earlier typed answer, and only while a question is on screen. Before choosing an option it reads the screen again and refuses if the choice changed.
 
 ## Search, files and settings
