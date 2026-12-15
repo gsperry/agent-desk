@@ -69,11 +69,13 @@ type Option struct {
 }
 
 var (
-	footerPattern = regexp.MustCompile(`Enter to (?:confirm|select)|Esc to cancel`)
+	// Key hints are matched in any case: Claude Code 2.1.347 writes them in
+	// lowercase ("esc to cancel"), earlier versions capitalized.
+	footerPattern = regexp.MustCompile(`(?i)enter to (?:confirm|select)|esc to cancel`)
 	// settingsFooter ends a picker where Enter saves a setting, such as
 	// Claude Code's model picker. It is not a question to answer: Enter
 	// there would change the user's defaults.
-	settingsFooter = regexp.MustCompile(`Enter to save`)
+	settingsFooter = regexp.MustCompile(`(?i)enter to save`)
 	numbered       = regexp.MustCompile(`^(\s*)(❯)?\s*(\d{1,2})\.\s+(.+?)\s*$`)
 	separator      = regexp.MustCompile(`^\s*[─╌━-]{10,}\s*$`)
 	// freeLabel is an option that is a text field. "Chat about this" is not

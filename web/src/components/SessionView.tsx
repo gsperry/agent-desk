@@ -172,14 +172,16 @@ export function SessionView(props: Props) {
   // Until the screen is read, a question is assumed.
   // The server checks the screen again before any text is typed.
   const waiting = session?.running === true && session.status === 'waiting'
-  const [checked, setChecked] = useState<{ sessionId: string; asking: boolean } | null>(null)
+  // panel is set when the screen shows a panel instead, such as /mcp opened
+  // after a declined prompt left the status at waiting.
+  const [checked, setChecked] = useState<{ sessionId: string; asking: boolean; panel: boolean } | null>(null)
   const asking = waiting && checked?.sessionId === sessionId ? checked.asking : undefined
   useEffect(() => {
     if (!waiting) return
     let live = true
     const check = () => {
       void readScreen(sessionId).then((r) => {
-        if (live && r.screen) setChecked({ sessionId, asking: (r.screen.dialog?.options.length ?? 0) > 0 })
+        if (live && r.screen) setChecked({ sessionId, asking: (r.screen.dialog?.options.length ?? 0) > 0, panel: r.screen.panel !== undefined })
       })
     }
     check()
@@ -210,7 +212,8 @@ export function SessionView(props: Props) {
       clearInterval(t)
     }
   }, [atRest, readScreen, sessionId])
-  const panelUp = atRest && panelSeen?.sessionId === sessionId && panelSeen.up
+  const panelUp =
+    (atRest && panelSeen?.sessionId === sessionId && panelSeen.up) || (waiting && checked?.sessionId === sessionId && checked.panel)
   // The pane opens on its own for a question, or when a reply was refused
   // because a dialog is on screen that the status did not show.
   const dialogRefusal = pending.some((p) => p.state === 'failed' && p.reason === 'dialog')

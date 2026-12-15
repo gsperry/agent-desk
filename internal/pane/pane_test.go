@@ -51,6 +51,19 @@ func TestParse(t *testing.T) {
 			selected: 0,
 			question: "Accessing workspace:\n/private/tmp/probe\nQuick safety check: Is this a project you created or one you trust?\nClaude Code'll be able to read, edit, and execute files here.\nSecurity guide",
 		},
+		// Claude Code 2.1.347 writes its key hints in lowercase.
+		{
+			file:     "permission-2347.txt",
+			labels:   []string{"Yes", "Yes, and always allow access to /tmp/agentdesk-scratch/panel-probe from this project", "Yes, and switch to auto mode · auto mode handles these prompts for you", "No"},
+			selected: 0,
+			question: "Do you want to proceed?",
+		},
+		{
+			file:     "trust-2347.txt",
+			labels:   []string{"No, exit", "Yes, I trust this folder"},
+			selected: 0,
+			question: "Accessing workspace:\n\n/private/tmp/agentdesk-scratch/trust-probe\n\nQuick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source project, or work from your team). If not, take a moment to review what's in this folder first.\n\nClaude Code'll be able to read, edit, and execute files here.\nFiles here can run code and change settings without asking. Security guide",
+		},
 		{
 			file:     "ask-question.txt",
 			labels:   []string{"Red", "Blue", "Type something.", "Chat about this"},
