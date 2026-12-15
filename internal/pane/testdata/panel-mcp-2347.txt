@@ -1,0 +1,36 @@
+
+ ▐▛███▛█   Claude Code v2.1.347
+▝▜██████▀  Fable 5.2 · Example provider
+ ▝▝   ▝▝   /private/tmp/agentdesk-scratch/panel-probe
+
+  
+
+
+
+
+
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  MCP servers
+  11 servers
+
+    User MCPs (/home/dev/.claude.json)
+  ❯ ✔ scanner                                      2 tools
+
+    Plugin MCPs (/plugin to manage)
+    ✔ plugin:tracker:tracker                       26 tools
+    ⚠ plugin:design:design                         needs sign-in
+    ⚠ plugin:flags:flags                           needs sign-in
+    ✔ plugin:diagram:diagram                       41 tools
+    ✔ plugin:ci:ci                                 23 tools
+    ✔ plugin:docs:docs                             4 tools
+    ✔ plugin:browser:browser                       25 tools
+    ✔ plugin:quality:quality                       17 tools
+    ✔ plugin:chat:chat                             30 tools
+
+    Other MCPs
+    ✔ agent-manager                                29 tools
+
+  Learn more: https://code.claude.com/docs/en/mcp
+
+  ↑/↓ to navigate · enter to view · esc to close

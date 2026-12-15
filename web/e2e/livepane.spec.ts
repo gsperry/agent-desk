@@ -371,3 +371,22 @@ test('a panel a slash command opened shows on an idle session, and its footer ke
     rmSync(panePath, { force: true })
   }
 })
+
+test('a Claude Code 2.1.347 panel, in lowercase, shows on a session left at waiting', async ({ page }) => {
+  // Declining a prompt can leave agent-manager's status at waiting; /mcp
+  // opened then is a panel, not a question.
+  const panePath = join(import.meta.dirname, '..', '.e2e-fixtures', 'panes', 'a0000002.txt')
+  const original = readFileSync(panePath, 'utf8')
+  writeFileSync(panePath, readFileSync(join(import.meta.dirname, '..', '..', 'internal', 'pane', 'testdata', 'panel-mcp-2347.txt'), 'utf8'))
+  try {
+    await open(page, 'a0000002')
+    const pane = page.getByRole('region', { name: 'Terminal' })
+    await expect(pane.locator('.live-head')).toContainText('MCP servers')
+    const keysGroup = pane.getByRole('group', { name: 'Panel keys' })
+    await expect(keysGroup.getByRole('button')).toHaveText(['↑', '↓', 'Enter · view', 'Esc · close'])
+    await keysGroup.getByRole('button', { name: 'Enter · view' }).click()
+    await expect.poll(keys).toBe('a0000002 Enter\n')
+  } finally {
+    writeFileSync(panePath, original)
+  }
+})

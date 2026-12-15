@@ -11,8 +11,9 @@ import (
 	"github.com/gsperry/agent-desk/internal/send"
 )
 
-// Panel screens from Claude Code 2.1.332, with server names, the provider
-// and URLs made up.
+// Panel screens from Claude Code 2.1.332, and from 2.1.347, which writes
+// its key hints in lowercase, with server names, the provider and URLs
+// made up.
 func TestParsePanel(t *testing.T) {
 	tests := []struct {
 		file, title string
@@ -26,6 +27,11 @@ func TestParsePanel(t *testing.T) {
 		{"panel-help.txt", "", []string{"Left", "Right", "Escape"}, false},
 		{"panel-effort.txt", "Effort", []string{"Left", "Right", "Enter", "Escape"}, false},
 		{"panel-rewind.txt", "Rewind", []string{"Enter", "Escape"}, true},
+		{"panel-mcp-2347.txt", "MCP servers", []string{"Up", "Down", "Enter", "Escape"}, false},
+		{"panel-config-2347.txt", "Settings  Status   Config   Usage   Stats", []string{"Down", "Up", "Escape"}, false},
+		{"panel-help-2347.txt", "", []string{"Left", "Right", "Escape"}, false},
+		{"panel-effort-2347.txt", "Effort", []string{"Left", "Right", "Enter", "Escape"}, false},
+		{"panel-rewind-2347.txt", "Rewind", []string{"Up", "Down", "Enter", "Escape"}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.file, func(t *testing.T) {
@@ -64,9 +70,16 @@ func TestNotAPanel(t *testing.T) {
 	if p := ParsePanel("⏺ The panel says:\n  ↑/↓ to navigate · Enter to view · Esc to close\n"); p != nil {
 		t.Errorf("quoted footer read as a panel: %+v", p)
 	}
-	// The prompt's own mode line.
-	if _, ok := footerHints("⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt"); ok {
-		t.Error("mode line read as a footer")
+	// The prompt's own mode line, in either case, alone or after the mode.
+	for _, line := range []string{"⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt", "esc to interrupt", "Esc to interrupt"} {
+		if _, ok := footerHints(line); ok {
+			t.Errorf("mode line %q read as a footer", line)
+		}
+	}
+	// A panel rule above a working prompt does not make its mode line a
+	// panel footer.
+	if p := ParsePanel("▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n  Thinking…\n  esc to interrupt\n"); p != nil {
+		t.Errorf("working prompt read as a panel: %+v", p)
 	}
 }
 

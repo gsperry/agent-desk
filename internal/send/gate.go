@@ -125,7 +125,8 @@ func AtPrompt(screen string) bool {
 }
 
 var (
-	dialogFooter = regexp.MustCompile(`Enter to (?:confirm|select)|Esc to cancel`)
+	// In any case: Claude Code 2.1.347 writes key hints in lowercase.
+	dialogFooter = regexp.MustCompile(`(?i)enter to (?:confirm|select)|esc to cancel`)
 	ruleLine     = regexp.MustCompile(`^\s*─{20,}\s*$`)
 )
 

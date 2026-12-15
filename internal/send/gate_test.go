@@ -89,6 +89,7 @@ func TestCheckPane(t *testing.T) {
 		{"revived-after-exit.txt", ""},
 		{"draft.txt", ReasonDraft},
 		{"trust-dialog.txt", ReasonDialog},
+		{"trust-dialog-2347.txt", ReasonDialog},
 		{"ask-question.txt", ReasonDialog},
 		{"auto-mode-dialog.txt", ReasonDialog},
 		{"agent-quotes-dialog.txt", ""},

@@ -1,0 +1,36 @@
+
+ ▐▛███▛█   Claude Code v2.1.347
+▝▜██████▀  Fable 5.2 · Example provider
+ ▝▝   ▝▝   /private/tmp/agentdesk-scratch/panel-probe
+
+  
+
+❯ /effort
+  ⎿  Cancelled
+
+❯ /model 
+  ⎿  Kept model as Fable 5.2
+
+
+
+
+
+
+
+
+
+
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Rewind
+
+  Restore the code and/or conversation to the point before…
+
+    /effort
+    No code changes
+
+  ❯ (current)
+
+
+
+  ↑/↓ to navigate · enter to continue · esc to cancel

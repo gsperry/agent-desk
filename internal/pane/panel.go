@@ -34,7 +34,9 @@ var (
 	hintPart = regexp.MustCompile(`^(\S{1,12}) to (\S.*)$`)
 )
 
-// hintKeys are the footer key names Agent Desk presses, as tmux keys.
+// hintKeys are the footer key names Agent Desk presses, as tmux keys,
+// keyed in lowercase: Claude Code 2.1.347 writes "enter" and "esc",
+// earlier versions "Enter" and "Esc".
 var hintKeys = map[string][]string{
 	"↑/↓":   {"Up", "Down"},
 	"↑":     {"Up"},
@@ -42,10 +44,10 @@ var hintKeys = map[string][]string{
 	"←/→":   {"Left", "Right"},
 	"←":     {"Left"},
 	"→":     {"Right"},
-	"Enter": {"Enter"},
-	"Esc":   {"Escape"},
-	"Space": {"Space"},
-	"Tab":   {"Tab"},
+	"enter": {"Enter"},
+	"esc":   {"Escape"},
+	"space": {"Space"},
+	"tab":   {"Tab"},
 }
 
 // panelFooterLines is how far up from the bottom the footer is looked for:
@@ -97,10 +99,15 @@ func footerHints(line string) ([]Hint, bool) {
 		if m == nil {
 			return nil, false
 		}
-		if m[1] == "Esc" {
+		key := strings.ToLower(m[1])
+		if key == "esc" {
+			// The prompt's mode line while the agent works.
+			if strings.HasPrefix(m[2], "interrupt") {
+				return nil, false
+			}
 			esc = true
 		}
-		hints = append(hints, Hint{Label: strings.TrimSpace(part), Keys: hintKeys[m[1]]})
+		hints = append(hints, Hint{Label: strings.TrimSpace(part), Keys: hintKeys[key]})
 	}
 	return hints, esc
 }
