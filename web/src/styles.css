@@ -4133,3 +4133,22 @@ mark {
   overflow-wrap: anywhere;
   font-size: 0.85rem;
 }
+
+/* Interactive terminal: typing goes to the session */
+
+.interactive-toggle.on {
+  border-color: var(--accent);
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.interactive-note {
+  margin: 0 0 0.4rem;
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+
+.styled-terminal-box.interactive {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

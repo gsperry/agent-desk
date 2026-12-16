@@ -393,6 +393,23 @@ export class Store {
     }
   }
 
+  // typeKeys sends what the user types in the interactive terminal (desk
+  // only). shell confirms typing into a pane whose agent has exited.
+  async typeKeys(sessionId: string, data: string, opts: { paste: boolean; shell: boolean }): Promise<{ error?: string; reason?: string }> {
+    try {
+      const res = await apiFetch(this.token, `/api/sessions/${encodeURIComponent(sessionId)}/terminal/keys`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data, paste: opts.paste, shell: opts.shell }),
+      })
+      if (res.ok) return {}
+      const body = (await res.json().catch(() => ({}))) as SendRefusal
+      return { error: body.message ?? body.error ?? `HTTP ${String(res.status)}`, reason: body.reason }
+    } catch (e) {
+      return { error: errorText(e) }
+    }
+  }
+
   // sources reads sources.json and the paste folder, for Settings.
   async sources(): Promise<SourcesView | null> {
     const res = await apiFetch(this.token, '/api/sources').catch(() => null)

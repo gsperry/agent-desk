@@ -390,3 +390,49 @@ test('a Claude Code 2.1.347 panel, in lowercase, shows on a session left at wait
     writeFileSync(panePath, original)
   }
 })
+
+test('Interactive sends what is typed in the terminal, and a paste as one paste', async ({ page }) => {
+  await open(page, 'a0000001')
+  await page.getByRole('button', { name: 'Terminal' }).click()
+  const pane = page.getByRole('region', { name: 'Terminal' })
+  const toggle = pane.getByRole('button', { name: 'Interactive' })
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(pane).toContainText('Typing goes to the session')
+  const term = pane.getByRole('application', { name: /Interactive terminal/ })
+  await expect(term).toBeVisible()
+  await pane.locator('.xterm').click()
+  await page.keyboard.type('ls')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Shift+Tab')
+  // Esc goes to the session, not to Agent Desk: the pane stays open.
+  await page.keyboard.press('Escape')
+  const hex = () =>
+    keys()
+      .split('\n')
+      .filter((l) => l.startsWith('a0000001 raw '))
+      .map((l) => l.slice('a0000001 raw '.length))
+      .join('')
+  await expect.poll(hex).toBe('6c730d1b5b5a1b')
+  await expect(term).toBeVisible()
+
+  // A paste arrives whole, newline and all, as one paste.
+  await term.evaluate((el) => {
+    const dt = new DataTransfer()
+    dt.setData('text/plain', 'two\nlines')
+    el.querySelector('textarea')?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))
+  })
+  await expect.poll(keys).toContain('a0000001 paste "two\\nlines"\n')
+
+  // Off again, the pane is back to the read-only screen and typing sends
+  // nothing.
+  await toggle.click()
+  await expect(pane.locator('.live-screen')).toBeVisible()
+  await expect(term).toHaveCount(0)
+  const before = keys()
+  await pane.locator('.live-screen').click()
+  await page.keyboard.type('zz')
+  await page.waitForTimeout(300)
+  expect(keys()).toBe(before)
+})

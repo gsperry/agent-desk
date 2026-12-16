@@ -63,6 +63,12 @@ test('remote access is set on the desk and limits a remote device to its level',
   await expect(nav.getByText('Remote · Reply · tester@example.com')).toBeVisible()
   await expect(remote.getByRole('textbox', { name: 'Reply to reviewer' })).toBeVisible()
   await expect(remote.getByRole('main').getByRole('button', { name: 'Stop' })).toHaveCount(0)
+  // The terminal never takes typed keys from a remote device.
+  await remote.getByRole('main').getByRole('button', { name: 'Terminal' }).click()
+  await expect(remote.getByRole('region', { name: 'Terminal' }).locator('.live-screen')).toBeVisible()
+  await expect(remote.getByRole('button', { name: 'Interactive' })).toHaveCount(0)
+  const typed = await remote.request.post(`${remoteBase}/api/sessions/a0000011/terminal/keys`, { headers: { Origin: remoteBase }, data: { data: 'x' } })
+  expect(typed.status()).toBe(403)
   // And it can never change the settings.
   const change = await remote.request.post(`${remoteBase}/api/remote`, { headers: { Origin: remoteBase }, data: on('manage') })
   expect(change.status()).toBe(403)

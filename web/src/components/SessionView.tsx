@@ -63,6 +63,7 @@ interface Props {
   onOpenAgent: (agentId: string) => void
   readChanges: (id: string, mode: Changes['mode']) => Promise<{ data?: Changes; error?: string }>
   readFile: (id: string, path: string, known?: string) => Promise<{ file?: FileText; error?: string; reason?: string }>
+  typeKeys: (id: string, data: string, opts: { paste: boolean; shell: boolean }) => Promise<{ error?: string; reason?: string }>
   conflicts: Conflict[]
   sessions: Session[]
   pasteImage: (image: Blob) => Promise<{ path?: string; error?: string }>
@@ -454,6 +455,7 @@ export function SessionView(props: Props) {
               answer={answer}
               screenOn={screenOn}
               onScreenOn={setScreenOn}
+              typeKeys={can(remoteInfo, 'local') ? props.typeKeys : undefined}
               onClose={
                 showPane
                   ? () => {

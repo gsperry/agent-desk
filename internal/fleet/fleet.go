@@ -225,3 +225,40 @@ func (r *Router) Settings(ctx context.Context) ([]am.Setting, error) {
 func (r *Router) SetSetting(ctx context.Context, key, value string) error {
 	return r.Local.Backend.SetSetting(ctx, key, value)
 }
+
+// RawKeys is a source's way to deliver what the user types in the
+// interactive terminal.
+type RawKeys interface {
+	Raw(ctx context.Context, id string, data []byte) error
+	Paste(ctx context.Context, id, text string) error
+}
+
+func (r *Router) rawKeys(id string) (RawKeys, string, error) {
+	c, raw, err := r.route(id)
+	if err != nil {
+		return nil, "", err
+	}
+	k, ok := c.Keys.(RawKeys)
+	if !ok {
+		return nil, "", &send.Refused{Reason: send.ReasonUnknownSession, Message: "This session's terminal cannot take typed keys."}
+	}
+	return k, raw, nil
+}
+
+// Raw types bytes through the session's source's tmux.
+func (r *Router) Raw(ctx context.Context, id string, data []byte) error {
+	k, raw, err := r.rawKeys(id)
+	if err != nil {
+		return err
+	}
+	return k.Raw(ctx, raw, data)
+}
+
+// Paste pastes through the session's source's tmux.
+func (r *Router) Paste(ctx context.Context, id, text string) error {
+	k, raw, err := r.rawKeys(id)
+	if err != nil {
+		return err
+	}
+	return k.Paste(ctx, raw, text)
+}

@@ -6,13 +6,19 @@ import { screenSize } from '../model/terminal'
 interface Props {
   sessionId: string
   read: (id: string) => Promise<{ screen?: string; message?: string }>
+  // onKeys, when set, makes the terminal interactive: what is typed here
+  // goes to it as the terminal produces it, and a paste as one paste.
+  onKeys?: (data: string, paste: boolean) => void
 }
 
+// The screen is read this often, and faster while the terminal takes keys,
+// so typing shows promptly.
 const refreshMs = 1000
+const interactiveRefreshMs = 250
 
-// StyledTerminal shows the agent's screen in color. It is read-only: input
-// is disabled and nothing typed here reaches the session.
-export function StyledTerminal({ sessionId, read }: Props) {
+// StyledTerminal shows the agent's screen in color. It is read-only unless
+// onKeys is set, when what is typed here reaches the session.
+export function StyledTerminal({ sessionId, read, onKeys }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const term = useRef<Terminal | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -44,6 +50,42 @@ export function StyledTerminal({ sessionId, read }: Props) {
     }
   }, [])
 
+  // Typing: input goes to onKeys; a paste is caught before the terminal
+  // turns it into keys, so its newlines do not press Enter; keys stay in
+  // the terminal instead of reaching Agent Desk's own shortcuts.
+  const interactive = onKeys !== undefined
+  const keys = useRef(onKeys)
+  useEffect(() => {
+    keys.current = onKeys
+  }, [onKeys])
+  useEffect(() => {
+    const t = term.current
+    const b = box.current
+    if (!t || !b || !interactive) return
+    t.options.disableStdin = false
+    const data = t.onData((d) => {
+      keys.current?.(d, false)
+    })
+    const paste = (e: ClipboardEvent) => {
+      const text = e.clipboardData?.getData('text/plain') ?? ''
+      e.preventDefault()
+      e.stopPropagation()
+      if (text) keys.current?.(text, true)
+    }
+    const stop = (e: KeyboardEvent) => {
+      if (!e.metaKey) e.stopPropagation()
+    }
+    b.addEventListener('paste', paste, true)
+    b.addEventListener('keydown', stop)
+    t.focus()
+    return () => {
+      data.dispose()
+      b.removeEventListener('paste', paste, true)
+      b.removeEventListener('keydown', stop)
+      t.options.disableStdin = true
+    }
+  }, [interactive])
+
   useEffect(() => {
     let live = true
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -58,14 +100,15 @@ export function StyledTerminal({ sessionId, read }: Props) {
           const { cols, rows } = screenSize(r.screen)
           if (t.cols !== cols || t.rows !== rows) t.resize(cols, rows)
           // Home, clear, then the screen without its final newline, so the
-          // last line does not scroll the first one away.
-          t.write('\x1b[H\x1b[2J\x1b[0m' + r.screen.replace(/\n+$/, ''), () => {
+          // last line does not scroll the first one away. The terminal's own
+          // cursor is hidden: it would sit wherever the text ended.
+          t.write('\x1b[H\x1b[2J\x1b[0m' + r.screen.replace(/\n+$/, '') + '\x1b[?25l', () => {
             // Keep the bottom of the screen, where prompts are, in view.
             const b = box.current
             if (b) b.scrollTop = b.scrollHeight
           })
         }
-        timer = setTimeout(tick, refreshMs)
+        timer = setTimeout(tick, interactive ? interactiveRefreshMs : refreshMs)
       })
     }
     tick()
@@ -73,11 +116,16 @@ export function StyledTerminal({ sessionId, read }: Props) {
       live = false
       clearTimeout(timer)
     }
-  }, [sessionId, read])
+  }, [sessionId, read, interactive])
 
   return (
     <div className="styled-terminal">
-      <div ref={box} className="styled-terminal-box" aria-label="Terminal screen in color" role="img" />
+      <div
+        ref={box}
+        className={interactive ? 'styled-terminal-box interactive' : 'styled-terminal-box'}
+        aria-label={interactive ? 'Interactive terminal: typing goes to the session' : 'Terminal screen in color'}
+        role={interactive ? 'application' : 'img'}
+      />
       {message && <p className="live-message">{message}</p>}
     </div>
   )

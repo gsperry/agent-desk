@@ -299,3 +299,27 @@ type spawner struct {
 func (s spawner) Spawn(context.Context, am.SpawnRequest) (am.Session, error) {
 	return am.Session{ID: s.id}, nil
 }
+
+func TestTypedKeysGoThroughThePrefix(t *testing.T) {
+	f := newFakeSource(t, "ctr1")
+	p, r := fleetOf(t, f, "ctr1")
+	pollAll(t, p, f, "ctr1")
+	f.reset()
+	ctx := context.Background()
+	if err := r.Raw(ctx, "ctr1.a1b2", []byte("\x1b[Z")); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Paste(ctx, "ctr1.a1b2", "one; $(two)\nthree"); err != nil {
+		t.Fatal(err)
+	}
+	got := f.calls()
+	if len(got) != 3 {
+		t.Fatalf("calls %q", got)
+	}
+	if !slices.Equal(got[0].argv, []string{"tmux", "-L", "agentmgr", "send-keys", "-t", "=am_a1b2:.0", "-H", "1b", "5b", "5a"}) || got[0].container != "ctr1" {
+		t.Fatalf("raw %q %q", got[0].container, got[0].argv)
+	}
+	if got[1].argv[3] != "set-buffer" || got[1].argv[len(got[1].argv)-1] != "one; $(two)\nthree" || got[2].argv[3] != "paste-buffer" {
+		t.Fatalf("paste %q %q", got[1].argv, got[2].argv)
+	}
+}

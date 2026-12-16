@@ -222,6 +222,8 @@ type Panes interface {
 	Answer(ctx context.Context, sessionID string, a pane.Answer) error
 	// Interrupt stops a working session's turn, as Esc does.
 	Interrupt(ctx context.Context, sessionID string) error
+	// Type sends what the user types in the interactive terminal.
+	Type(ctx context.Context, sessionID string, in pane.Interactive) error
 	// MessageAgent types a message to one of the session's running
 	// subagents through Claude Code's agent list.
 	MessageAgent(ctx context.Context, sessionID string, t pane.AgentTarget, text string) error
@@ -325,6 +327,7 @@ func (s *Server) routes() {
 	s.route("GET /api/sessions/{id}/terminal", remote.NeedRead, s.terminal)
 	s.route("POST /api/sessions/{id}/answer", remote.NeedAnswer, s.answer)
 	s.route("POST /api/sessions/{id}/interrupt", remote.NeedReply, s.interrupt)
+	s.route("POST /api/sessions/{id}/terminal/keys", remote.NeedLocal, s.terminalKeys)
 	s.route("GET /api/sessions/{id}/agents", remote.NeedRead, s.listAgents)
 	s.route("GET /api/sessions/{id}/agents/{agent}/transcript", remote.NeedRead, s.agentTranscript)
 	s.route("POST /api/sessions/{id}/agents/{agent}/message", remote.NeedReply, s.messageAgent)
@@ -727,6 +730,22 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 	err := s.cfg.Panes.Answer(ctx, r.PathValue("id"), a)
 	logOutcome("answer", r.PathValue("id"), fmt.Sprintf("action=%s index=%d key=%s", a.Action, a.Index, a.Key), "ok", err)
 	if writeRefusal(w, err) {
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// terminalKeys sends what the user types in the interactive terminal. It
+// is desk only, and nothing about it is logged: the input is keystrokes.
+func (s *Server) terminalKeys(w http.ResponseWriter, r *http.Request) {
+	var in pane.Interactive
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2*pane.MaxPaste)).Decode(&in); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "body must be JSON typed input"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	if writeRefusal(w, s.cfg.Panes.Type(ctx, r.PathValue("id"), in)) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})

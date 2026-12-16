@@ -50,7 +50,7 @@ Goal: supervise and correct work, not only chat.
 
 | Step | Feature | Approach | Needs a decision |
 | --- | --- | --- | --- |
-| 10.1 | Live terminal (read-only, done) | xterm.js fed by `agent-manager read --styled` polling; read-only first | Deferred (2026-11-11): typing |
+| 10.1 | Live terminal (done, interactive on the desk) | xterm.js fed by `agent-manager read --styled` polling; Interactive sends typed keys through `tmux send-keys -H` and pastes through `paste-buffer -p` | Decided (2026-12-15): typing on the desk only, behind a switch |
 | 10.2 | Rules (done; suggested replies always need a click) | Local rules: when a session reaches a status, notify; optionally send a configured prompt, which asks for confirmation each time unless marked trusted | Deferred (2026-11-11): rules that send without a click |
 | 10.3 | Catch-up summaries (done, off by default) | [design/catch-up-summaries.md](design/catch-up-summaries.md) | Decided: opt-in, labelled as costing tokens |
 | 10.4 | Desktop app (done, see A2) | [design/desktop-app.md](design/desktop-app.md) | Decided: signed with a Developer ID and notarized (v0.1.1) |

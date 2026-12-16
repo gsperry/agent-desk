@@ -163,6 +163,10 @@ type Answerer struct {
 	Locks *send.Locks
 
 	once sync.Once
+	// shells caches whether a session's pane has dropped to a shell, for
+	// the interactive terminal.
+	shellMu sync.Mutex
+	shells  map[string]shellCheck
 }
 
 // lock takes the session's terminal for one flow. The release must run
