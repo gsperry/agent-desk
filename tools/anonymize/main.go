@@ -37,6 +37,7 @@ var keepKeys = map[string]bool{
 	"sessionKind": true, "continuedInSessionId": true, "snapshotMessageId": true,
 	"interruptedMessageId": true, "toolDenialKind": true, "cronKind": true,
 	"taskKind": true, "querySource": true, "turnOrigin": true, "origin": true,
+	"toolUseId": true, "promptUuid": true, "lastRowUuid": true,
 }
 
 // parserTags are the tags the parser and the subagent reader classify by.

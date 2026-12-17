@@ -27,6 +27,9 @@ var skipped = map[string]bool{
 	// api-request-route names the provider and credential type a request
 	// went to (Claude Code 2.1.337).
 	"api-request-route": true,
+	// call-started repeats a tool_use block of the assistant record written
+	// alongside it: same id, name and input (Claude Code 2.1.351).
+	"call-started": true,
 }
 
 // metaFields maps metadata record types to the fields the header reads.
