@@ -30,6 +30,10 @@ var skipped = map[string]bool{
 	// call-started repeats a tool_use block of the assistant record written
 	// alongside it: same id, name and input (Claude Code 2.1.351).
 	"call-started": true,
+	// fork-context-ref opens a forked subagent's transcript: the parent
+	// session, its last record and how many records the fork inherited
+	// (Claude Code 2.1.325).
+	"fork-context-ref": true,
 }
 
 // metaFields maps metadata record types to the fields the header reads.
