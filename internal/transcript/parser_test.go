@@ -584,6 +584,20 @@ func TestSamples(t *testing.T) {
 				}
 				return
 			}
+			if filepath.Base(path) == "fork-context-ref.jsonl" {
+				// The fork's own reply shows; the reference is counted.
+				if len(items) != 1 || counts[KindText] != 1 || p.Stats().Skipped["fork-context-ref"] != 1 {
+					t.Fatalf("fork-context-ref = %v skipped %v", counts, p.Stats().Skipped)
+				}
+				return
+			}
+			if filepath.Base(path) == "call-started.jsonl" {
+				// The tool call shows once, from the assistant record.
+				if len(items) != 2 || counts[KindToolUse] != 1 || counts[KindToolResult] != 1 || p.Stats().Skipped["call-started"] != 1 {
+					t.Fatalf("call-started = %v skipped %v", counts, p.Stats().Skipped)
+				}
+				return
+			}
 			if filepath.Base(path) == "bash-mode.jsonl" {
 				// Shell lines and replies, no typed prompt; see
 				// TestBashModeSample.
