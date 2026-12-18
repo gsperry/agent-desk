@@ -51,6 +51,11 @@ type Poller struct {
 	// interrupted, so its status reads interrupted. Nil leaves statuses as
 	// agent-manager reports them.
 	Interrupted func(ctx context.Context, source string, s am.Session) bool
+	// Asking reports a working session that has stopped at a question or
+	// permission prompt, so its status reads waiting. id is the session's
+	// id in the state, namespaced for other sources. Nil leaves statuses
+	// as agent-manager reports them.
+	Asking func(ctx context.Context, source string, s am.Session, id string) bool
 
 	mu      sync.Mutex
 	state   State
@@ -286,6 +291,9 @@ func (p *Poller) view(ctx context.Context, source string, s am.Session, proj gro
 	}
 	if v.Status == "working" && p.Interrupted != nil && p.Interrupted(ctx, source, s) {
 		v.Status = StatusInterrupted
+	}
+	if v.Status == "working" && v.Running && p.Asking != nil && p.Asking(ctx, source, s, v.ID) {
+		v.Status = "waiting"
 	}
 	return v
 }

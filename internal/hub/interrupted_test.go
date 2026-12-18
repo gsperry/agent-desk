@@ -81,3 +81,64 @@ func TestInterruptsFollowsTheFile(t *testing.T) {
 		t.Fatal("a missing file read as interrupted")
 	}
 }
+
+// Records around a question asked while a subagent works; the words are
+// made up.
+const (
+	recAsk       = `{"type":"assistant","uuid":"a3","message":{"id":"m3","content":[{"type":"tool_use","id":"t3","name":"AskUserQuestion","input":{}}]}}`
+	recTwoCalls  = `{"type":"assistant","uuid":"a4","message":{"id":"m4","content":[{"type":"tool_use","id":"t4","name":"Bash","input":{}},{"type":"tool_use","id":"t5","name":"Read","input":{}}]}}`
+	recResult4   = `{"type":"user","uuid":"u4","message":{"content":[{"type":"tool_result","tool_use_id":"t4","content":"ok"}]}}`
+	recResult5   = `{"type":"user","uuid":"u5","message":{"content":[{"type":"tool_result","tool_use_id":"t5","content":"ok"}]}}`
+	recSideCall  = `{"type":"assistant","uuid":"a6","isSidechain":true,"message":{"id":"m6","content":[{"type":"tool_use","id":"t6","name":"Bash","input":{}}]}}`
+	recHandback  = `{"type":"queue-operation","operation":"enqueue","content":"<agent-message from=\"x\">done</agent-message>"}`
+	recCallStart = `{"type":"call-started","toolUseId":"t3","name":"AskUserQuestion","input":{}}`
+)
+
+func TestPendingTool(t *testing.T) {
+	tests := []struct {
+		name  string
+		lines []string
+		want  bool
+	}{
+		{"a question waiting for its answer", []string{recPrompt, recCallStart, recAsk}, true},
+		{"bookkeeping after the question", []string{recAsk, recHandback, recQueue, recCost}, true},
+		{"one of two parallel calls still running", []string{recTwoCalls, recResult4}, true},
+		{"both parallel calls answered", []string{recTwoCalls, recResult5, recResult4}, false},
+		{"a rejected call has its result", []string{recToolUse, recRejected, recInterrupt}, false},
+		{"a turn that ended normally", []string{recPrompt, recReply, recStopHook}, false},
+		{"a subagent's own call is not the main thread's", []string{recPrompt, recSideCall}, false},
+		{"a result whose call is before the tail", []string{recResult4, recReply}, false},
+		{"a cut line at the end", []string{recAsk, `{"type":"user","message":{"content":[{"type":"tool_res`}, true},
+		{"empty", nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := pendingTool([]byte(strings.Join(tt.lines, "\n") + "\n")); got != tt.want {
+				t.Fatalf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPendingFollowsTheFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "conv.jsonl")
+	write := func(lines ...string) {
+		if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		later := time.Now().Add(time.Duration(len(lines)) * time.Second)
+		_ = os.Chtimes(path, later, later)
+	}
+	x := &Interrupts{}
+	write(recPrompt, recAsk)
+	if !x.Pending(path) || x.Ended(path) {
+		t.Fatalf("pending=%v ended=%v, want a pending call and no interrupt", x.Pending(path), x.Ended(path))
+	}
+	write(recPrompt, recAsk, `{"type":"user","uuid":"u3","message":{"content":[{"type":"tool_result","tool_use_id":"t3","content":"answered"}]}}`)
+	if x.Pending(path) {
+		t.Fatal("the answer did not clear it")
+	}
+	if x.Pending(filepath.Join(t.TempDir(), "missing.jsonl")) {
+		t.Fatal("a missing file read as pending")
+	}
+}

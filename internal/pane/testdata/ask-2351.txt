@@ -1,0 +1,22 @@
+  Ran 1 shell command
+
+› Message from @reviewer (ctrl+o to expand)
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Old files
+
+  │ The first sync after setup must fetch 135 old files, one call each, inside a 20-second budget. If that
+  │ runs over, delivery stops every cycle and does not recover on its own. How do you want to remove that
+  │ risk?
+  ❯ 1. Skip by name (Recommended)
+       Add a small change to the same PR: a file whose name lacks the expected prefix is not fetched; it is
+       marked ignored once, visibly.
+    2. Archive the old files
+       No code change. Before setup, the old files move out of the folder.
+    3. Watched setup
+       No change. Open the PR as built and watch two cycles.
+    4. Wait
+       Do nothing until the lead decides.
+    5. Type something else
+
+  ↑/↓ to navigate · enter to select · esc to cancel

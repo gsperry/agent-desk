@@ -31,32 +31,44 @@ type interruptEntry struct {
 	size        int64
 	modTime     time.Time
 	interrupted bool
+	pending     bool
 }
 
 // Ended reports whether the transcript at path ends in an interrupt.
 func (x *Interrupts) Ended(path string) bool {
+	return x.read(path).interrupted
+}
+
+// Pending reports whether the transcript at path has a main-thread tool
+// call with no result yet. A permission prompt or a question can be on
+// screen only then.
+func (x *Interrupts) Pending(path string) bool {
+	return x.read(path).pending
+}
+
+func (x *Interrupts) read(path string) interruptEntry {
 	info, err := os.Stat(path)
 	if err != nil {
-		return false
+		return interruptEntry{}
 	}
 	x.mu.Lock()
 	e, ok := x.cache[path]
 	x.mu.Unlock()
 	if ok && e.size == info.Size() && e.modTime.Equal(info.ModTime()) {
-		return e.interrupted
+		return e
 	}
 	tail, err := readTail(path, interruptTail)
 	if err != nil {
-		return false
+		return interruptEntry{}
 	}
-	ended := endsInterrupted(tail)
+	e = interruptEntry{size: info.Size(), modTime: info.ModTime(), interrupted: endsInterrupted(tail), pending: pendingTool(tail)}
 	x.mu.Lock()
 	if x.cache == nil {
 		x.cache = map[string]interruptEntry{}
 	}
-	x.cache[path] = interruptEntry{size: info.Size(), modTime: info.ModTime(), interrupted: ended}
+	x.cache[path] = e
 	x.mu.Unlock()
-	return ended
+	return e
 }
 
 func readTail(path string, n int64) ([]byte, error) {
@@ -89,8 +101,9 @@ func readTail(path string, n int64) ([]byte, error) {
 // turnRecord is the part of a transcript record that says whether a turn
 // is still going.
 type turnRecord struct {
-	Type    string `json:"type"`
-	Message struct {
+	Type        string `json:"type"`
+	IsSidechain bool   `json:"isSidechain"`
+	Message     struct {
 		Content json.RawMessage `json:"content"`
 	} `json:"message"`
 }
@@ -134,4 +147,34 @@ func interruptText(content json.RawMessage) bool {
 	}
 	last := blocks[len(blocks)-1]
 	return last.Type == "text" && strings.HasPrefix(strings.TrimSpace(last.Text), "[Request interrupted")
+}
+
+// pendingTool reports a main-thread tool call in the tail with no result
+// after it. A result always follows its call, so a call inside the tail
+// has its result inside the tail once it ran.
+func pendingTool(tail []byte) bool {
+	open := map[string]bool{}
+	for line := range bytes.SplitSeq(tail, []byte("\n")) {
+		var r turnRecord
+		if json.Unmarshal(line, &r) != nil || r.IsSidechain || (r.Type != "assistant" && r.Type != "user") {
+			continue
+		}
+		var blocks []struct {
+			Type      string `json:"type"`
+			ID        string `json:"id"`
+			ToolUseID string `json:"tool_use_id"`
+		}
+		if json.Unmarshal(r.Message.Content, &blocks) != nil {
+			continue
+		}
+		for _, b := range blocks {
+			switch {
+			case r.Type == "assistant" && b.Type == "tool_use" && b.ID != "":
+				open[b.ID] = true
+			case r.Type == "user" && b.Type == "tool_result":
+				delete(open, b.ToolUseID)
+			}
+		}
+	}
+	return len(open) > 0
 }

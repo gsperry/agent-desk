@@ -139,7 +139,8 @@ func run(o options) error {
 		return err
 	}
 	poller.Activity = transcriptActivity(transcripts.Locator)
-	poller.Interrupted = transcriptInterrupted(transcripts.Locator)
+	tails := &hub.Interrupts{}
+	poller.Interrupted = transcriptInterrupted(transcripts.Locator, tails)
 	searcher := &search.Searcher{Sessions: poller, Locator: transcripts.Locator}
 	defaultPastes, err := pasteStore(o.fixtures)
 	if err != nil {
@@ -150,6 +151,7 @@ func run(o options) error {
 	// session's source: the local agent-manager, or one reached through a
 	// prefix in sources.json.
 	router := &fleet.Router{Local: fleet.Conn{Name: sources.Local, Backend: client, Keys: keys(o.fixtures)}, Status: sourceStatus(poller)}
+	poller.Asking = screenAsking(transcripts.Locator, tails, router)
 	srcPath := o.sources
 	if srcPath == "" {
 		if srcPath, err = sourcesPath(o.fixtures); err != nil {
@@ -404,14 +406,36 @@ func fixtureHome(fixtures string) string {
 
 // transcriptInterrupted reports a Claude session whose transcript ends in
 // an interrupt.
-func transcriptInterrupted(l *locate.Locator) func(context.Context, string, am.Session) bool {
-	interrupts := &hub.Interrupts{}
+func transcriptInterrupted(l *locate.Locator, tails *hub.Interrupts) func(context.Context, string, am.Session) bool {
 	return func(ctx context.Context, source string, s am.Session) bool {
 		if s.Tool != "claude" || s.AgentSessionID == "" {
 			return false
 		}
 		path, err := l.FindIn(ctx, source, s.AgentSessionID, s.Environment)
-		return err == nil && interrupts.Ended(path)
+		return err == nil && tails.Ended(path)
+	}
+}
+
+// screenAsking reports a Claude session stopped at a question or
+// permission prompt while agent-manager reads it as working. The screen
+// is read only while the transcript has a tool call waiting for its
+// result, since a prompt can be up only then.
+func screenAsking(l *locate.Locator, tails *hub.Interrupts, screens pane.Reader) func(context.Context, string, am.Session, string) bool {
+	questions := &hub.ScreenQuestions{
+		Read: screens.Read,
+		Asks: func(screen string) bool {
+			// A panel a slash command opened can hold a list too; it is
+			// not a question the agent is waiting on.
+			d := pane.Parse(screen)
+			return d != nil && len(d.Options) > 0 && pane.ParsePanel(screen) == nil
+		},
+	}
+	return func(ctx context.Context, source string, s am.Session, id string) bool {
+		if s.Tool != "claude" || s.AgentSessionID == "" {
+			return false
+		}
+		path, err := l.FindIn(ctx, source, s.AgentSessionID, s.Environment)
+		return err == nil && tails.Pending(path) && questions.Up(ctx, id)
 	}
 }
 
