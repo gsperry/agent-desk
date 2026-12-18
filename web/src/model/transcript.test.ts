@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Item } from '../types'
-import { buildBlocks, buildHeader, formatDuration, toolLabel } from './transcript'
+import { buildBlocks, buildHeader, formatDuration, toolLabel, unknownTypes } from './transcript'
 
 let seq = 0
 function item(kind: Item['kind'], extra: Partial<Item> = {}): Item {
@@ -63,6 +63,32 @@ describe('buildBlocks', () => {
     ['peer', item('peer', { text: 'hi' }), ['peer']],
   ])('%s', (_name, it, want) => {
     expect(buildBlocks([it]).map((b) => b.kind)).toEqual(want)
+  })
+
+  it('gathers unknown bookkeeping records into one block at the top', () => {
+    const marker = (type: string) => item('raw', { label: `unknown record type ${type}`, raw: '{}', meta: { bookkeeping: true } })
+    const blocks = buildBlocks([
+      item('user', { text: 'go' }),
+      item('tool_use', { tool: { id: 't1', name: 'Bash', input: {} } }),
+      marker('call-started'),
+      item('tool_result', { result: { toolUseId: 't1', content: 'ok' } }),
+      marker('call-started'),
+      item('raw', { label: 'unknown record type brand-new-turn', raw: '{}' }),
+      marker('fork-context-ref'),
+    ])
+    // The turn is not split by the markers; a raw record with content
+    // still shows where it falls.
+    expect(blocks.map((b) => b.kind)).toEqual(['unknown', 'user', 'turn', 'raw'])
+    const first = blocks[0]
+    if (first?.kind !== 'unknown') throw new Error('expected unknown')
+    expect(unknownTypes(first.items)).toEqual([
+      { type: 'call-started', count: 2 },
+      { type: 'fork-context-ref', count: 1 },
+    ])
+  })
+
+  it('adds no unknown block when every record is known', () => {
+    expect(buildBlocks([item('user', { text: 'go' })]).map((b) => b.kind)).toEqual(['user'])
   })
 
   it('keeps a raw block that belongs to a message inside the turn', () => {

@@ -179,7 +179,11 @@ func (p *Parser) Line(line []byte) []Item {
 	case metaFields[r.Type] != nil:
 		items = []Item{meta(base, r.Type, line)}
 	default:
-		items = []Item{withBase(base, rawItem(line, "unknown record type "+r.Type))}
+		it := withBase(base, rawItem(line, "unknown record type "+r.Type))
+		if bookkeeping(r) {
+			it.Meta = map[string]any{"bookkeeping": true}
+		}
+		items = []Item{it}
 	}
 	if len(items) == 0 {
 		// A message with no content to show, such as an empty block list
@@ -200,6 +204,16 @@ func (p *Parser) emit(items ...Item) []Item {
 		}
 	}
 	return items
+}
+
+// bookkeeping reports an unknown record shaped like Claude Code's
+// bookkeeping: no uuid and no message, as with request routes, call
+// markers and fork references. It stays a raw item, kept and counted, and
+// the view gathers such items in one place instead of showing each in the
+// conversation. An unknown record with a message or a uuid is part of the
+// conversation and shows where it falls.
+func bookkeeping(r record) bool {
+	return r.UUID == "" && (len(r.Message) == 0 || string(r.Message) == "null")
 }
 
 func withBase(base Item, it Item) Item {

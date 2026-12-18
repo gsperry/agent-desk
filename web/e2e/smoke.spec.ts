@@ -57,6 +57,15 @@ test('unknown records show as raw events', async ({ page }) => {
   await expect(page.getByRole('main').getByText('Unrecognized event').first()).toBeVisible()
 })
 
+test('unknown bookkeeping records gather into one line', async ({ page }) => {
+  await open(page, 'a0000004')
+  const line = page.getByRole('main').getByRole('button', { name: /2 records not read yet/ })
+  await expect(line).toBeVisible()
+  await expect(line).toContainText('brand-new-marker ×2')
+  await line.click()
+  await expect(page.getByRole('main').getByText('toolu_e2', { exact: false })).toBeVisible()
+})
+
 test('a dead session says so', async ({ page }) => {
   await open(page, 'a0000007')
   await expect(page.getByRole('main').getByText('This session is not running')).toBeVisible()
