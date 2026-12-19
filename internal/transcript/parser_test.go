@@ -326,10 +326,23 @@ func TestLine(t *testing.T) {
 			},
 		},
 		{"skipped bookkeeping", `{"type":"api-request-blob","hash":"h","message":{}}`, nil, nil},
-		{"malformed json", `{"type":"user",`, []Kind{KindRaw}, nil},
+		{"malformed json", `{"type":"user",`, []Kind{KindRaw}, notBookkeeping},
 		{"json array", `[1,2,3]`, []Kind{KindRaw}, nil},
 		{"no type", `{"uuid":"x","message":{}}`, []Kind{KindRaw}, nil},
-		{"unknown type", `{"type":"hologram","uuid":"h1"}`, []Kind{KindRaw}, nil},
+		{"unknown type", `{"type":"hologram","uuid":"h1"}`, []Kind{KindRaw}, notBookkeeping},
+		// An unknown record with no uuid and no message is bookkeeping:
+		// still a raw item, flagged so the view gathers it.
+		{"unknown bookkeeping", `{"type":"brand-new-marker","sessionId":"s","toolUseId":"t1"}`, []Kind{KindRaw}, func(t *testing.T, it []Item) {
+			if it[0].Meta["bookkeeping"] != true || it[0].Label != "unknown record type brand-new-marker" || it[0].Raw == "" {
+				t.Fatalf("%+v", it[0])
+			}
+		}},
+		{"unknown with a null message", `{"type":"brand-new-marker","message":null}`, []Kind{KindRaw}, func(t *testing.T, it []Item) {
+			if it[0].Meta["bookkeeping"] != true {
+				t.Fatalf("%+v", it[0])
+			}
+		}},
+		{"unknown with a message", `{"type":"brand-new-turn","message":{"content":"words"}}`, []Kind{KindRaw}, notBookkeeping},
 		{"wrong-typed content", `{"type":"user","uuid":"w1","message":{"content":12345}}`, []Kind{KindRaw}, nil},
 		{"wrong-typed message", `{"type":"assistant","uuid":"w2","message":"text"}`, []Kind{KindRaw}, nil},
 		{"wrong-typed field", `{"type":"user","uuid":7}`, []Kind{KindRaw}, nil},
@@ -481,6 +494,14 @@ func TestLargeOutputIsCapped(t *testing.T) {
 	r := it[0].Result
 	if !r.Truncated || len(r.Content) != maxContent || len(r.Detail) > maxContent+200 {
 		t.Fatalf("truncated=%v content=%d detail=%d", r.Truncated, len(r.Content), len(r.Detail))
+	}
+}
+
+// notBookkeeping checks a raw item stays in the conversation.
+func notBookkeeping(t *testing.T, it []Item) {
+	t.Helper()
+	if it[0].Meta["bookkeeping"] != nil {
+		t.Fatalf("flagged as bookkeeping: %+v", it[0])
 	}
 }
 

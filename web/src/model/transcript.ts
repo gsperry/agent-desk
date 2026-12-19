@@ -16,6 +16,9 @@ export type Block =
   | { kind: 'system'; key: string; item: Item }
   | { kind: 'image'; key: string; item: Item }
   | { kind: 'raw'; key: string; item: Item }
+  // unknown gathers records the parser marked as bookkeeping it does not
+  // know, such as ones a newer Claude Code adds, into one line at the top.
+  | { kind: 'unknown'; key: string; items: Item[] }
 
 // Notices the harness injects that are noise for a reader.
 export const hiddenNotices = new Set([
@@ -33,6 +36,7 @@ const hiddenSystem = new Set(['stop_hook_summary', 'turn_duration'])
 
 export function buildBlocks(items: Item[]): Block[] {
   const blocks: Block[] = []
+  const unknown: Item[] = []
   const tools = new Map<string, Extract<Step, { kind: 'tool' }>>()
   let turn: Extract<Block, { kind: 'turn' }> | null = null
 
@@ -105,7 +109,8 @@ export function buildBlocks(items: Item[]): Block[] {
         top({ kind: 'image', key, item })
         break
       case 'raw':
-        if (item.messageId) currentTurn(item).steps.push({ kind: 'raw', item })
+        if (item.meta?.bookkeeping === true) unknown.push(item)
+        else if (item.messageId) currentTurn(item).steps.push({ kind: 'raw', item })
         else top({ kind: 'raw', key, item })
         break
       case 'attachment':
@@ -113,7 +118,19 @@ export function buildBlocks(items: Item[]): Block[] {
         break
     }
   }
+  if (unknown.length > 0) blocks.unshift({ kind: 'unknown', key: 'unknown', items: unknown })
   return blocks
+}
+
+// unknownTypes counts gathered records by type, most frequent first, from
+// the parser's "unknown record type <type>" label.
+export function unknownTypes(items: Item[]): { type: string; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const it of items) {
+    const type = (it.label ?? '').replace(/^unknown record type /, '') || 'record'
+    counts.set(type, (counts.get(type) ?? 0) + 1)
+  }
+  return [...counts].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count || a.type.localeCompare(b.type))
 }
 
 export interface Header {

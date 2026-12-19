@@ -10,3 +10,5 @@ this line is not json
 {"type":"system","uuid":"e-8","subtype":"brand_new_subtype","content":"Something new happened."}
 {"type":"attachment","uuid":"e-9","attachment":{"type":"brand_new_attachment"}}
 [1, 2, 3]
+{"type":"brand-new-marker","sessionId":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","toolUseId":"toolu_e1"}
+{"type":"brand-new-marker","sessionId":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","toolUseId":"toolu_e2"}

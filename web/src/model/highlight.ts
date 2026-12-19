@@ -29,6 +29,8 @@ export function blockSeqs(b: Block): number[] {
       return b.steps.flatMap((s) => (s.kind === 'tool' ? [s.use.seq, ...(s.result ? [s.result.seq] : [])] : [s.item.seq]))
     case 'compact':
       return [b.boundary?.seq, b.summary?.seq].filter((n): n is number => n !== undefined)
+    case 'unknown':
+      return b.items.map((it) => it.seq)
     default:
       return [b.item.seq]
   }

@@ -4,7 +4,7 @@ import { riskyCommand } from '../model/filter'
 import { bashFiles } from '../model/diff'
 import { groupSteps, groupSummary } from '../model/groups'
 import { toolCategory } from '../model/viewprefs'
-import { formatDuration, type Block, type Step } from '../model/transcript'
+import { formatDuration, unknownTypes, type Block, type Step } from '../model/transcript'
 import { useAgentLinks } from '../agents-context'
 import { usePins } from '../pins-context'
 import { useViewPrefs } from '../viewprefs-context'
@@ -80,6 +80,8 @@ function BlockBody({ block, live }: { block: Block; live: boolean }) {
       return <p className="notice">Image attached ({block.item.label ?? 'image'})</p>
     case 'raw':
       return <RawEvent item={block.item} />
+    case 'unknown':
+      return <UnknownRecords items={block.items} />
   }
 }
 
@@ -297,6 +299,31 @@ function SystemLine({ item }: { item: Item }) {
 
 function RawEvent({ item }: { item: Item }) {
   return <Expandable className="raw" label="Unrecognized event" summary={item.label ?? ''} body={<pre className="notice-body">{item.raw}</pre>} />
+}
+
+// unknownShown caps the records listed when the line is opened.
+const unknownShown = 50
+
+// UnknownRecords is one line for the bookkeeping records this version does
+// not read yet, usually ones a newer Claude Code added. They are kept, not
+// dropped: opening the line lists each type and the records themselves.
+function UnknownRecords({ items }: { items: Item[] }) {
+  const types = unknownTypes(items)
+  const summary = types.map((t) => (t.count > 1 ? `${t.type} ×${String(t.count)}` : t.type)).join(', ')
+  const shown = items.slice(0, unknownShown)
+  return (
+    <Expandable
+      className="notice unknown-records"
+      label={`${String(items.length)} record${items.length === 1 ? '' : 's'} not read yet`}
+      summary={summary}
+      body={
+        <pre className="notice-body">
+          {shown.map((it) => it.raw).join('\n')}
+          {items.length > shown.length ? `\n… ${String(items.length - shown.length)} more` : ''}
+        </pre>
+      }
+    />
+  )
 }
 
 interface ExpandableProps {

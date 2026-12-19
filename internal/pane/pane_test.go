@@ -139,6 +139,25 @@ func TestParse(t *testing.T) {
 			selected: 0,
 			question: "Exit plan mode?\n\nClaude wants to exit plan mode",
 		},
+		// Claude Code 2.1.351 heads AskUserQuestion "Ask · <header>" and
+		// draws the question under a bar.
+		{
+			file:     "ask-2351.txt",
+			labels:   []string{"Skip by name (Recommended)", "Archive the old files", "Watched setup", "Wait", "Type something else"},
+			selected: 0,
+			// The bar wraps the question narrower than the screen, so
+			// its line breaks are kept.
+			question: "The first sync after setup must fetch 135 old files, one call each, inside a 20-second budget. If that\nruns over, delivery stops every cycle and does not recover on its own. How do you want to remove that\nrisk?",
+			free:     []bool{false, false, false, false, true},
+		},
+		// A permission prompt with a warning and a settings rule above
+		// the question (2.1.351).
+		{
+			file:     "permission-2351-rule.txt",
+			labels:   []string{"Yes", "No"},
+			selected: 0,
+			question: "A quote after an opening brace in this command can't be checked before it runs\nRule Bash(python3 scripts/batch.py approve:*) from shared project settings overrides auto mode.\n/permissions to let auto mode decide\n\nDo you want to proceed?",
+		},
 		{
 			file:     "auto-mode-dialog.txt",
 			labels:   []string{"Yes", "Not now", "Don't show again"},
