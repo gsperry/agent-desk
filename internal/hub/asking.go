@@ -7,11 +7,12 @@ import (
 )
 
 // ScreenQuestions reads a session's screen for a question or permission
-// prompt. agent-manager's status can read working while one is up: its
-// hooks write working on every tool event, and a background subagent's
-// tool calls run the same hooks after the main thread has stopped at a
-// question. The screen is the source of truth for whether the session
-// needs the user.
+// prompt. agent-manager's status can miss one: its hooks write working on
+// every tool event, and a background subagent's tool calls run the same
+// hooks after the main thread has stopped at a question; its screen rules
+// can read finished from an earlier turn's "done" line still on screen.
+// The screen is the source of truth for whether the session needs the
+// user.
 type ScreenQuestions struct {
 	// Read returns the session's screen text.
 	Read func(ctx context.Context, id string) (string, error)

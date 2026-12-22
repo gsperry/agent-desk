@@ -417,7 +417,7 @@ func transcriptInterrupted(l *locate.Locator, tails *hub.Interrupts) func(contex
 }
 
 // screenAsking reports a Claude session stopped at a question or
-// permission prompt while agent-manager reads it as working. The screen
+// permission prompt while agent-manager reports another status. The screen
 // is read only while the transcript has a tool call waiting for its
 // result, since a prompt can be up only then.
 func screenAsking(l *locate.Locator, tails *hub.Interrupts, screens pane.Reader) func(context.Context, string, am.Session, string) bool {

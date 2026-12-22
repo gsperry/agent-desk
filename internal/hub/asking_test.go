@@ -49,30 +49,34 @@ func TestScreenQuestions(t *testing.T) {
 	}
 }
 
-// A session agent-manager reports working reads waiting while it has
-// stopped at a question; other statuses, an interrupt and a session that
-// is not running are left alone.
+// A running session reads waiting while it has stopped at a question,
+// whatever agent-manager reports: working while a subagent's hooks run,
+// or finished from an earlier turn's line on screen. A session already
+// waiting or still starting is not asked about, nor one that is not
+// running.
 func TestAskingStatus(t *testing.T) {
-	snap := snapshot("working", "working", "finished", "working", "working")
+	snap := snapshot("working", "finished", "idle", "errored", "interrupted", "waiting", "starting", "working", "working")
 	for i := range snap.Sessions {
-		snap.Sessions[i].Running = snap.Sessions[i].ID != "e"
+		snap.Sessions[i].Running = snap.Sessions[i].ID != "i"
 	}
 	p := newPoller(&fakeClient{snap: snap})
-	p.Interrupted = func(_ context.Context, _ string, s am.Session) bool { return s.ID == "d" }
+	// h reads interrupted from its transcript; an interrupted turn has no
+	// call waiting, so its screen check says no.
+	p.Interrupted = func(_ context.Context, _ string, s am.Session) bool { return s.ID == "h" }
 	var asked []string
 	p.Asking = func(_ context.Context, _ string, s am.Session, id string) bool {
 		asked = append(asked, id)
-		return true
+		return s.ID != "h" && s.ID != "e"
 	}
 	p.Poll(context.Background())
 	var got []string
 	for _, s := range p.State().Sessions {
 		got = append(got, s.Status)
 	}
-	if want := "waiting,waiting,finished,interrupted,working"; strings.Join(got, ",") != want {
+	if want := "waiting,waiting,waiting,waiting,interrupted,waiting,starting,interrupted,working"; strings.Join(got, ",") != want {
 		t.Fatalf("statuses = %v, want %s", got, want)
 	}
-	if strings.Join(asked, ",") != "a,b" {
-		t.Fatalf("asked about %v, want a and b only", asked)
+	if want := "a,b,c,d,e,h"; strings.Join(asked, ",") != want {
+		t.Fatalf("asked about %v, want %s", asked, want)
 	}
 }
