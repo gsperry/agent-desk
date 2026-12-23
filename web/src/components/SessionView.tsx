@@ -21,7 +21,9 @@ import { PinsContext, pinsFor, useNotebook } from '../pins-context'
 import { ChangesPanel } from './ChangesPanel'
 import { blockedReason } from '../model/compose'
 import { conflictTitle, type Conflict } from '../model/conflicts'
-import { Composer } from './Composer'
+import { Composer, type Restore } from './Composer'
+import { DecisionCard } from './DecisionCard'
+import { answersDecision, openDecision, withDecision } from '../model/decision'
 import { can, useRemote } from '../remote-context'
 import { ContextMeter, ModelBadge } from './ContextMeter'
 import { LiveActivity } from './LiveActivity'
@@ -156,7 +158,7 @@ export function SessionView(props: Props) {
     }
   }, [agents, onOpenAgent])
   const counts = agentCounts(agents)
-  const [restore, setRestore] = useState<{ text: string; nonce: number } | undefined>()
+  const [restore, setRestore] = useState<Restore | undefined>()
   useEffect(() => {
     follow(sessionId)
     return () => {
@@ -166,6 +168,10 @@ export function SessionView(props: Props) {
 
   const d = doc ?? loadingDoc
   const header = useMemo(() => buildHeader(d.items), [d.items])
+  const decision = useMemo(() => openDecision(d.items), [d.items])
+  // An answer on its way hides the decision before the transcript has it;
+  // one that failed brings it back.
+  const deciding = pending.some((p) => p.state !== 'failed' && answersDecision(p.text))
 
   // A session reading waiting is asked about its screen: agent-manager sets
   // waiting when a question or permission prompt opens and leaves it there
@@ -460,6 +466,19 @@ export function SessionView(props: Props) {
                 showPane
                   ? () => {
                       setShowPane(false)
+                    }
+                  : undefined
+              }
+            />
+          )}
+          {decision && !deciding && session.running && (
+            <DecisionCard
+              key={decision.id}
+              decision={decision}
+              onChoose={
+                mayReply
+                  ? (i) => {
+                      setRestore({ text: '', nonce: Date.now(), merge: (draft) => withDecision(draft, decision, i) })
                     }
                   : undefined
               }
