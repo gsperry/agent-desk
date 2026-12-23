@@ -3153,6 +3153,36 @@ mark {
   gap: 0.5rem;
 }
 
+/* A decision shown beside the agent's chat */
+
+.decision {
+  box-sizing: border-box;
+  flex: none;
+  max-width: var(--reading-width);
+  width: calc(100% - 3rem);
+  max-height: 50vh;
+  overflow-y: auto;
+  margin: 0 auto 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--waiting);
+  border-radius: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.decision .live-options {
+  margin-top: 0.6rem;
+}
+
+.decision-why {
+  margin: 0.5rem 0 0;
+}
+
+.decision-hint {
+  margin: 0.3rem 0 0;
+  color: var(--dim);
+  font-size: 0.82rem;
+}
+
 /* Files a shell command changed */
 
 .shell-files {

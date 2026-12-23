@@ -13,6 +13,12 @@ const mac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 // touch is fixed per page load: on a phone Enter adds a line and Send sends.
 const touch = isTouch()
 
+export interface Restore {
+  text: string
+  nonce: number
+  merge?: (draft: string) => string
+}
+
 interface Props {
   session: SessionView
   connected: boolean
@@ -24,7 +30,8 @@ interface Props {
   // pasteImage stores a pasted image and returns its path.
   pasteImage?: (image: Blob) => Promise<{ path?: string; error?: string }>
   // restore puts text back for editing, such as a reply that failed.
-  restore?: { text: string; nonce: number }
+  // merge, when set, places it in the draft instead of adding it below.
+  restore?: Restore
   // loadCommands lists the session's slash commands for autocomplete.
   loadCommands?: (sessionId: string) => Promise<SlashCommand[]>
 }
@@ -114,7 +121,8 @@ export function Composer({ session, connected, insideSession, sourceDown, asking
   const [restored, setRestored] = useState(restore?.nonce)
   if (restore && restore.nonce !== restored) {
     setRestored(restore.nonce)
-    setText(text.trim() ? `${text}\n\n${restore.text}` : restore.text)
+    if (restore.merge) setText(restore.merge(text))
+    else setText(text.trim() ? `${text}\n\n${restore.text}` : restore.text)
   }
   useEffect(() => {
     if (restore) area.current?.focus()
