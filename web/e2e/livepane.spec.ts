@@ -436,3 +436,29 @@ test('Interactive sends what is typed in the terminal, and a paste as one paste'
   await page.waitForTimeout(300)
   expect(keys()).toBe(before)
 })
+
+test('a new session stopped at the trust question reads waiting and offers its answers', async ({ page }) => {
+  const fixtures = join(import.meta.dirname, '..', '.e2e-fixtures')
+  const snapshotPath = join(fixtures, 'snapshot.json')
+  const panePath = join(fixtures, 'panes', 'a0000005.txt')
+  const original = readFileSync(snapshotPath, 'utf8')
+  const screen = join(import.meta.dirname, '..', '..', 'internal', 'pane', 'testdata', 'trust-2356.txt')
+  try {
+    writeFileSync(panePath, readFileSync(screen, 'utf8'))
+    // agent-manager reports idle: no hook runs before the folder is trusted.
+    const snap = JSON.parse(original) as { sessions: { id: string; status: string }[] }
+    const fresh = snap.sessions.find((s) => s.id === 'a0000005')
+    if (fresh) fresh.status = 'idle'
+    writeFileSync(snapshotPath, JSON.stringify(snap))
+    await open(page, 'a0000005')
+    const main = page.getByRole('main')
+    await expect(main.locator('.status-chip')).toHaveText('waiting')
+    await expect(main.getByText('Trust this folder?')).toBeVisible()
+    await expect(main.getByRole('button', { name: /Yes, I trust this folder/ })).toBeVisible()
+    await expect(main.getByRole('button', { name: /No, exit/ })).toBeVisible()
+    if (process.env.TRUST_SHOT) await page.screenshot({ path: process.env.TRUST_SHOT })
+  } finally {
+    writeFileSync(snapshotPath, original)
+    rmSync(panePath, { force: true })
+  }
+})

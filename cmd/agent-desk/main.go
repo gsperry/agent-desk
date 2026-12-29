@@ -419,13 +419,16 @@ func transcriptInterrupted(l *locate.Locator, tails *hub.Interrupts) func(contex
 // screenAsking reports a Claude session stopped at a question or
 // permission prompt while agent-manager reports another status. The screen
 // is read only while the transcript has a tool call waiting for its
-// result, since a prompt can be up only then.
+// result, or while there is no transcript yet: before its first turn a
+// session can stop at a startup question, such as whether to trust the
+// folder. A source whose transcripts cannot be read is not checked.
 func screenAsking(l *locate.Locator, tails *hub.Interrupts, screens pane.Reader) func(context.Context, string, am.Session, string) bool {
 	questions := &hub.ScreenQuestions{
 		Read: screens.Read,
 		Asks: func(screen string) bool {
-			// A panel a slash command opened can hold a list too; it is
-			// not a question the agent is waiting on.
+			// A panel a slash command opened, such as the model picker,
+			// can hold a list too; it is not a question the agent is
+			// waiting on.
 			d := pane.Parse(screen)
 			return d != nil && len(d.Options) > 0 && pane.ParsePanel(screen) == nil
 		},
@@ -435,7 +438,15 @@ func screenAsking(l *locate.Locator, tails *hub.Interrupts, screens pane.Reader)
 			return false
 		}
 		path, err := l.FindIn(ctx, source, s.AgentSessionID, s.Environment)
-		return err == nil && tails.Pending(path) && questions.Up(ctx, id)
+		switch {
+		case errors.Is(err, locate.ErrNotFound):
+			if _, ok := l.Projects(ctx, source, s.Environment); !ok {
+				return false
+			}
+		case err != nil || !tails.Pending(path):
+			return false
+		}
+		return questions.Up(ctx, id)
 	}
 }
 

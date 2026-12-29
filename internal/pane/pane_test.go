@@ -64,6 +64,14 @@ func TestParse(t *testing.T) {
 			selected: 0,
 			question: "Accessing workspace:\n\n/private/tmp/agentdesk-scratch/trust-probe\n\nQuick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source project, or work from your team). If not, take a moment to review what's in this folder first.\n\nClaude Code'll be able to read, edit, and execute files here.\nFiles here can run code and change settings without asking. Security guide",
 		},
+		// Claude Code 2.1.356 shortened the trust dialog and dropped its
+		// option numbers.
+		{
+			file:     "trust-2356.txt",
+			labels:   []string{"No, exit", "Yes, I trust this folder"},
+			selected: 0,
+			question: "Trust this folder?\n\n/private/tmp/agentdesk-scratch/trust-probe\n\nFiles here can run code without asking. Learn more",
+		},
 		{
 			file:     "ask-question.txt",
 			labels:   []string{"Red", "Blue", "Type something.", "Chat about this"},
