@@ -2,7 +2,7 @@ import { memo, useMemo, type MouseEvent, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { remarkBreaks } from './breaks'
-import { slug } from '../model/fileview'
+import { linkTarget, slug } from '../model/fileview'
 import { parsePathRef } from '../model/paths'
 import { pathTitle, useOpenPath, wantsEditor } from '../session-context'
 import { CodeBlock } from './CodeBlock'
@@ -35,12 +35,38 @@ const components: Components = {
     return <InlineCode>{children}</InlineCode>
   },
   a({ href, children }) {
+    return <TranscriptLink href={href}>{children}</TranscriptLink>
+  },
+}
+
+// TranscriptLink opens web links in the browser and file links in the
+// viewer, as a file named in code does. A link that leads nowhere from
+// here, such as a file a remote device may not read, is plain text: as an
+// address it would point at Agent Desk's own server.
+function TranscriptLink({ href, children }: { href?: string; children?: ReactNode }) {
+  const opener = useOpenPath()
+  const t = linkTarget('', href)
+  if (t.kind === 'external') {
     return (
-      <a href={href} target="_blank" rel="noreferrer noopener">
+      <a href={t.href} target="_blank" rel="noreferrer noopener">
         {children}
       </a>
     )
-  },
+  }
+  if (t.kind !== 'file') return <>{children}</>
+  if (!opener?.accepts(t.ref)) return <span title={t.ref.path}>{children}</span>
+  return (
+    <button
+      type="button"
+      className="path-link path-link-text"
+      title={pathTitle(opener, t.ref)}
+      onClick={(e) => {
+        opener.open(t.ref, wantsEditor(e))
+      }}
+    >
+      {children}
+    </button>
+  )
 }
 
 // InlineCode turns code that names a file into a link that opens it.

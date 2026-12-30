@@ -45,6 +45,21 @@ describe('linkTarget', () => {
   })
 })
 
+describe('linkTarget in a transcript', () => {
+  it.each([
+    ['/home/dev/notes/plan.md', { path: '/home/dev/notes/plan.md' }],
+    ['/home/dev/My%20notes/plan.md', { path: '/home/dev/My notes/plan.md' }],
+    ['docs/plan.md', { path: 'docs/plan.md' }],
+    ['../other/plan.md', { path: '../other/plan.md' }],
+    ['~/plan.md', { path: '~/plan.md' }],
+    ['src/main.go:12', { path: 'src/main.go', line: 12 }],
+    ['src/main.go:12:4', { path: 'src/main.go', line: 12 }],
+    ['src/main.go#L7', { path: 'src/main.go', line: 7 }],
+  ])('%s', (href, ref) => {
+    expect(linkTarget('', href)).toEqual({ kind: 'file', ref })
+  })
+})
+
 describe('slug', () => {
   it.each([
     ['Rule changes', 'rule-changes'],
