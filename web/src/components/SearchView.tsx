@@ -1,3 +1,5 @@
+import type { OpenApp } from '../session-context'
+import { opensInBrowser } from '../model/fileview'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { blockSeqs, splitMatches } from '../model/highlight'
 import type { PathRef } from '../model/paths'
@@ -14,7 +16,7 @@ interface Props {
   onArchived: (v: boolean) => void
   run: (q: string, archived: boolean) => Promise<{ result?: SearchResult; error?: string }>
   around: (sessionId: string, uuid: string) => Promise<Page | null>
-  openPath: (sessionId: string, ref: PathRef) => void
+  openPath: (sessionId: string, ref: PathRef, app: OpenApp) => void
   readFile: (sessionId: string, path: string, known?: string) => Promise<{ file?: FileText; error?: string; reason?: string }>
   onOpenSession: (id: string) => void
   onClose: () => void
@@ -54,7 +56,8 @@ export function SearchView(props: Props) {
       local
         ? {
             open: (ref, editor) => {
-              if (editor) openPath(sessionId, ref)
+              if (editor) openPath(sessionId, ref, 'editor')
+              else if (opensInBrowser(ref)) openPath(sessionId, ref, 'browser')
               else setViewing({ sessionId, ref, nonce: Date.now() })
             },
             editor: true,
@@ -150,8 +153,8 @@ export function SearchView(props: Props) {
           sessionId={viewing.sessionId}
           target={viewing.ref}
           read={readFile}
-          openInEditor={(ref) => {
-            openPath(viewing.sessionId, ref)
+          openOutside={(ref, app) => {
+            openPath(viewing.sessionId, ref, app)
           }}
           accepts={() => true}
           onClose={() => {

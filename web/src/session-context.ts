@@ -1,8 +1,13 @@
 import { createContext, useContext } from 'react'
+import { opensInBrowser } from './model/fileview'
 import type { PathRef } from './model/paths'
 
-// PathOpener opens a file a transcript names: in the viewer, or in VS Code
-// when editor is asked for and available.
+// OpenApp is where a file opens outside the viewer.
+export type OpenApp = 'editor' | 'browser'
+
+// PathOpener opens a file a transcript names: in the viewer, in VS Code
+// when editor is asked for and available, or for an HTML page on the desk,
+// in the browser.
 export interface PathOpener {
   open: (ref: PathRef, editor: boolean) => void
   // editor is true when a Command-click can open VS Code (on the desk).
@@ -23,6 +28,7 @@ export function useOpenPath(): PathOpener | null {
 // pathTitle is the hover text for a file link.
 export function pathTitle(o: PathOpener, ref: PathRef): string {
   const at = ref.line ? ` at line ${String(ref.line)}` : ''
+  if (o.editor && opensInBrowser(ref)) return `Open ${ref.path} in the browser; Command-click opens VS Code`
   return o.editor ? `View ${ref.path}${at}; Command-click opens VS Code` : `View ${ref.path}${at}`
 }
 

@@ -1,3 +1,4 @@
+import type { OpenApp } from './session-context'
 import { sourceDown, spawnSources } from './model/sources'
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { takeToken } from './auth'
@@ -487,8 +488,8 @@ function Desk({ token }: { token: string }) {
   const runSearch = useCallback((q: string, archived: boolean) => store.search(q, archived), [store])
   const around = useCallback((id: string, uuid: string) => store.around(id, uuid), [store])
   const openPath = useCallback(
-    (id: string, ref: PathRef) => {
-      void store.openPath(id, ref)
+    (id: string, ref: PathRef, app: OpenApp) => {
+      void store.openPath(id, ref, app)
     },
     [store],
   )

@@ -716,7 +716,7 @@ func keys(fixtures string) pane.Keys {
 // in fixture mode.
 func opener(fixtures string, sessions *hub.Poller) *open.Opener {
 	if fixtures != "" {
-		return &open.Opener{Sessions: sessions, Runner: open.LogRunner{Path: filepath.Join(fixtures, "open.log")}, Editor: "code"}
+		return &open.Opener{Sessions: sessions, Runner: open.LogRunner{Path: filepath.Join(fixtures, "open.log")}, Editor: "code", Browser: "open"}
 	}
 	return &open.Opener{Sessions: sessions, Runner: procrun.Exec{Timeout: 10 * time.Second}}
 }

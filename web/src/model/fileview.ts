@@ -7,6 +7,16 @@ export function isMarkdown(path: string): boolean {
   return /\.(md|markdown|mdx)$/i.test(path)
 }
 
+export function isHtml(path: string): boolean {
+  return /\.html?$/i.test(path)
+}
+
+// opensInBrowser reports a link to an HTML page, which is meant to be read
+// as a page. One that names a line is about its source.
+export function opensInBrowser(ref: PathRef): boolean {
+  return isHtml(ref.path) && ref.line === undefined
+}
+
 // dirname returns the folder part of a path, or '' for a bare name.
 export function dirname(path: string): string {
   const i = path.lastIndexOf('/')

@@ -74,6 +74,57 @@ func TestOpen(t *testing.T) {
 	}
 }
 
+func TestOpenInBrowser(t *testing.T) {
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"page.html", "OLD.HTM", "run.command", "notes.md"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for link, to := range map[string]string{"alias.html": "page.html", "trick.html": "run.command"} {
+		if err := os.Symlink(filepath.Join(dir, to), filepath.Join(dir, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(filepath.Join(dir, "app.html"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name, path, app, want string
+		reason                send.Reason
+	}{
+		{"page", "page.html", AppBrowser, "page.html", ""},
+		{"upper case", "OLD.HTM", AppBrowser, "OLD.HTM", ""},
+		{"symlink to a page", "alias.html", AppBrowser, "page.html", ""},
+		{"symlink to a script", "trick.html", AppBrowser, "", reasonBadRequest},
+		{"script", "run.command", AppBrowser, "", reasonBadRequest},
+		{"markdown", "notes.md", AppBrowser, "", reasonBadRequest},
+		{"directory", "app.html", AppBrowser, "", reasonBadRequest},
+		{"missing", "none.html", AppBrowser, "", reasonNotFound},
+		{"another app", "page.html", "Terminal", "", reasonBadRequest},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := &recorder{}
+			o := &Opener{Sessions: sessions{dir: dir}, Runner: r, Editor: "code", Browser: "open"}
+			err := o.Open(context.Background(), Request{SessionID: "s1", Path: tt.path, App: tt.app})
+			if tt.reason != "" {
+				var refused *send.Refused
+				if !errors.As(err, &refused) || refused.Reason != tt.reason || r.args != nil {
+					t.Fatalf("err = %v, ran %v; want %s", err, r.args, tt.reason)
+				}
+				return
+			}
+			if want := "open " + filepath.Join(dir, tt.want); err != nil || strings.Join(r.args, " ") != want {
+				t.Fatalf("ran %q, err %v; want %q", r.args, err, want)
+			}
+		})
+	}
+}
+
 func TestLogRunner(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "open.log")
 	if _, err := (LogRunner{Path: path}).Run(context.Background(), "/usr/bin/code", "-g", "/a.go:3"); err != nil {

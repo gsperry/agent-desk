@@ -4,8 +4,8 @@ import type { Pending } from '../model/pending'
 import { buildHeader } from '../model/transcript'
 import type { SessionView as Session } from '../types'
 import type { PathRef } from '../model/paths'
-import { OpenPathContext, SessionDirContext, type PathOpener } from '../session-context'
-import { insideDir } from '../model/fileview'
+import { OpenPathContext, SessionDirContext, type OpenApp, type PathOpener } from '../session-context'
+import { insideDir, opensInBrowser } from '../model/fileview'
 import { FileView } from './FileView'
 import type { Answer, GroupView, Screen, SessionAction } from '../types'
 import { AgentLinksContext } from '../agents-context'
@@ -52,7 +52,7 @@ interface Props {
   answer: (id: string, a: Answer) => Promise<string | null>
   interrupt: (id: string) => Promise<string | null>
   loadOverview: () => Promise<Record<string, { promptAt?: string }> | null>
-  openPath: (id: string, ref: PathRef) => void
+  openPath: (id: string, ref: PathRef, app: OpenApp) => void
   groups: GroupView[]
   act: (id: string, a: SessionAction) => Promise<string | null>
   modelOptions: (id: string) => Promise<{ data?: ModelOptions; error?: string }>
@@ -103,7 +103,8 @@ export function SessionView(props: Props) {
   const opener = useMemo<PathOpener>(
     () => ({
       open: (ref, editor) => {
-        if (editor && local) openPath(sessionId, ref)
+        if (editor && local) openPath(sessionId, ref, 'editor')
+        else if (local && opensInBrowser(ref)) openPath(sessionId, ref, 'browser')
         else setViewing({ sessionId, ref, nonce: Date.now() })
       },
       editor: local,
@@ -111,9 +112,9 @@ export function SessionView(props: Props) {
     }),
     [openPath, sessionId, local, dir],
   )
-  const openInEditor = useCallback(
-    (ref: PathRef) => {
-      openPath(sessionId, ref)
+  const openOutside = useCallback(
+    (ref: PathRef, app: OpenApp) => {
+      openPath(sessionId, ref, app)
     },
     [openPath, sessionId],
   )
@@ -445,7 +446,7 @@ export function SessionView(props: Props) {
               target={viewing.ref}
               dir={session.directory}
               read={props.readFile}
-              openInEditor={local ? openInEditor : undefined}
+              openOutside={local ? openOutside : undefined}
               accepts={opener.accepts}
               onClose={() => {
                 setViewing(null)
