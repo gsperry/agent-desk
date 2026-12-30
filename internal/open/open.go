@@ -1,5 +1,5 @@
-// Package open opens a file from a transcript in VS Code, or reads it for
-// the viewer.
+// Package open opens a file from a transcript in VS Code, or an HTML page
+// in the browser, or reads a file for the viewer.
 package open
 
 import (
@@ -26,7 +26,12 @@ type Request struct {
 	SessionID string `json:"sessionId"`
 	Path      string `json:"path"`
 	Line      int    `json:"line"`
+	// App is what opens the file: "" for VS Code, or AppBrowser.
+	App string `json:"app"`
 }
+
+// AppBrowser opens an HTML page in the default browser.
+const AppBrowser = "browser"
 
 const (
 	reasonNotFound   send.Reason = "not_found"
@@ -46,14 +51,24 @@ type Opener struct {
 	Runner   run.Runner
 	// Editor is the command to run; empty finds VS Code's code.
 	Editor string
+	// Browser is the command that hands a file to the default browser;
+	// empty is the system's.
+	Browser string
 }
 
 // Open runs `code -g path[:line]` for a path that exists. A relative path
-// resolves against the session's working directory.
+// resolves against the session's working directory. With AppBrowser it
+// opens an HTML page in the browser instead.
 func (o *Opener) Open(ctx context.Context, req Request) error {
+	if req.App != "" && req.App != AppBrowser {
+		return &send.Refused{Reason: reasonBadRequest, Message: "Files open in VS Code or the browser only."}
+	}
 	path, err := o.resolve(req)
 	if err != nil {
 		return err
+	}
+	if req.App == AppBrowser {
+		return o.browse(ctx, path)
 	}
 	editor := o.Editor
 	if editor == "" {
@@ -66,6 +81,34 @@ func (o *Opener) Open(ctx context.Context, req Request) error {
 		target += ":" + strconv.Itoa(req.Line)
 	}
 	_, err = o.Runner.Run(ctx, editor, "-g", target)
+	return err
+}
+
+// browse hands a page to the system's opener, which would run or launch
+// other kinds of file, so only a regular file whose real name, with
+// symlinks resolved, is HTML is passed on.
+func (o *Opener) browse(ctx context.Context, path string) error {
+	refused := &send.Refused{Reason: reasonBadRequest, Message: "Only HTML files open in the browser from here."}
+	path, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return refused
+	}
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".html", ".htm":
+	default:
+		return refused
+	}
+	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
+		return refused
+	}
+	browser := o.Browser
+	if browser == "" {
+		browser = "xdg-open"
+		if runtime.GOOS == "darwin" {
+			browser = "/usr/bin/open"
+		}
+	}
+	_, err = o.Runner.Run(ctx, browser, path)
 	return err
 }
 

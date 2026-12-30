@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dirname, insideDir, isMarkdown, joinPath, linkTarget, oneLinePerRow, slug } from './fileview'
+import { dirname, insideDir, isMarkdown, joinPath, linkTarget, oneLinePerRow, opensInBrowser, slug } from './fileview'
 
 describe('joinPath', () => {
   it.each([
@@ -42,6 +42,33 @@ describe('linkTarget', () => {
     [undefined, { kind: 'none' }],
   ])('%s', (href, want) => {
     expect(linkTarget(from, href)).toEqual(want)
+  })
+})
+
+describe('linkTarget in a transcript', () => {
+  it.each([
+    ['/home/dev/notes/plan.md', { path: '/home/dev/notes/plan.md' }],
+    ['/home/dev/My%20notes/plan.md', { path: '/home/dev/My notes/plan.md' }],
+    ['docs/plan.md', { path: 'docs/plan.md' }],
+    ['../other/plan.md', { path: '../other/plan.md' }],
+    ['~/plan.md', { path: '~/plan.md' }],
+    ['src/main.go:12', { path: 'src/main.go', line: 12 }],
+    ['src/main.go:12:4', { path: 'src/main.go', line: 12 }],
+    ['src/main.go#L7', { path: 'src/main.go', line: 7 }],
+  ])('%s', (href, ref) => {
+    expect(linkTarget('', href)).toEqual({ kind: 'file', ref })
+  })
+})
+
+describe('opensInBrowser', () => {
+  it.each([
+    [{ path: '/a/page.html' }, true],
+    [{ path: 'OLD.HTM' }, true],
+    [{ path: '/a/page.html', line: 3 }, false],
+    [{ path: '/a/page.html.md' }, false],
+    [{ path: '/a/html' }, false],
+  ])('%j', (ref, want) => {
+    expect(opensInBrowser(ref)).toBe(want)
   })
 })
 

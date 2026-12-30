@@ -1,4 +1,4 @@
-import { rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { port, token } from '../playwright.config'
@@ -32,6 +32,60 @@ test('a Markdown file opens formatted over the conversation and follows links', 
   await page.getByRole('button', { name: 'Close the file' }).click()
   await expect(page.locator('.file-view')).toHaveCount(0)
   await expect(main.locator('.card.user').filter({ hasText: 'Update the notes.' })).toBeVisible()
+})
+
+test('Markdown links to files open in the viewer, and web links in the browser', async ({ page }) => {
+  const transcript = join(repo, '..', 'claude', 'projects', '-fixture-repo', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd.jsonl')
+  const id = `links-${String(Date.now())}`
+  const text = `See the [whole guide](${join(repo, 'docs', 'guide.md')}), the [second line](notes.md#L2) or the [change request](https://example.com/pull/1).`
+  appendFileSync(
+    transcript,
+    `${JSON.stringify({ type: 'assistant', uuid: id, timestamp: new Date().toISOString(), message: { id: `msg_${id}`, role: 'assistant', content: [{ type: 'text', text }] } })}\n`,
+  )
+  await page.goto(`${base}/s/a0000011#t=${token}`)
+  const main = page.getByRole('main')
+  await expect(main.getByRole('link', { name: 'change request' }).last()).toHaveAttribute('href', 'https://example.com/pull/1')
+  await main.getByRole('button', { name: 'whole guide' }).last().click()
+  await expect(page.locator('.file-view').getByRole('heading', { name: 'Review guide', level: 1 })).toBeVisible()
+  await expect(page).toHaveURL(/\/s\/a0000011$/)
+  await page.getByRole('button', { name: 'Close the file' }).click()
+  if (process.env.LINKS_SHOT) await page.screenshot({ path: process.env.LINKS_SHOT })
+  await main.getByRole('button', { name: 'second line' }).last().click()
+  await expect(page.locator('.file-view .line.target')).toHaveText('TWO')
+})
+
+test('a link to an HTML page opens the browser, and one to a line shows its source', async ({ page }) => {
+  const fixtures = join(repo, '..')
+  // Outside the repository, which the Changes view reads.
+  const html = join(fixtures, 'report.html')
+  writeFileSync(html, '<!doctype html>\n<h1>Report</h1>\n')
+  const log = join(fixtures, 'open.log')
+  rmSync(log, { force: true })
+  const id = `html-${String(Date.now())}`
+  const text = `Read the [finished report](${html}), or its [heading](${html}#L2).`
+  appendFileSync(
+    join(fixtures, 'claude', 'projects', '-fixture-repo', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd.jsonl'),
+    `${JSON.stringify({ type: 'assistant', uuid: id, timestamp: new Date().toISOString(), message: { id: `msg_${id}`, role: 'assistant', content: [{ type: 'text', text }] } })}\n`,
+  )
+  const opened = () => {
+    try {
+      return readFileSync(log, 'utf8')
+    } catch {
+      return ''
+    }
+  }
+  await page.goto(`${base}/s/a0000011#t=${token}`)
+  const main = page.getByRole('main')
+  await main.getByRole('button', { name: 'finished report' }).last().click()
+  await expect.poll(opened).toBe(`open ${html}\n`)
+  await expect(page.locator('.file-view')).toHaveCount(0)
+
+  await main.getByRole('button', { name: 'heading' }).last().click()
+  const viewer = page.locator('.file-view')
+  await expect(viewer.locator('.line.target')).toHaveText('<h1>Report</h1>')
+  await viewer.getByRole('button', { name: 'Open in browser' }).click()
+  await expect.poll(opened).toBe(`open ${html}\nopen ${html}\n`)
+  rmSync(log, { force: true })
 })
 
 test('a linked line is marked, and the viewer keeps up with edits', async ({ page }) => {

@@ -1,3 +1,4 @@
+import type { OpenApp } from './session-context'
 import { useSyncExternalStore } from 'react'
 import { apiFetch, connect, type Connection, type ConnectionState } from './api'
 import { shouldNotify, statusMap, transitions, updateAcks, type Acks, type Transition } from './model/attention'
@@ -694,11 +695,11 @@ export class Store {
     return (await res.json()) as Page
   }
 
-  async openPath(sessionId: string, ref: { path: string; line?: number }) {
+  async openPath(sessionId: string, ref: { path: string; line?: number }, app: OpenApp) {
     const res = await apiFetch(this.token, '/api/open', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId, path: ref.path, line: ref.line ?? 0 }),
+      body: JSON.stringify({ sessionId, path: ref.path, line: ref.line ?? 0, app: app === 'browser' ? 'browser' : '' }),
     }).catch(() => null)
     if (res?.ok) return
     const body = res ? ((await res.json().catch(() => ({}))) as SendRefusal) : {}

@@ -1807,6 +1807,19 @@ pre.code-body,
   text-decoration-style: solid;
 }
 
+.path-link-text {
+  display: inline;
+  color: var(--accent);
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+.path-link-text:hover {
+  text-decoration-style: solid;
+}
+
 .tool {
   position: relative;
 }

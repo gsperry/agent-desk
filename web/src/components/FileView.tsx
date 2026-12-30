@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { highlightLimit, insideDirNote, isMarkdown, linkTarget, oneLinePerRow } from '../model/fileview'
+import { highlightLimit, insideDirNote, isHtml, isMarkdown, linkTarget, oneLinePerRow, opensInBrowser } from '../model/fileview'
 import type { PathRef } from '../model/paths'
 import { relativePath } from '../model/transcript'
 import { DocumentMarkdown, headingIdPrefix } from '../render/Markdown'
 import { highlight, langForPath } from '../render/highlight'
-import { wantsEditor } from '../session-context'
+import { wantsEditor, type OpenApp } from '../session-context'
 import type { FileText } from '../types'
 
 interface Props {
@@ -13,8 +13,9 @@ interface Props {
   // dir is the session's folder, for showing paths relative to it.
   dir?: string
   read: (sessionId: string, path: string, known?: string) => Promise<{ file?: FileText; error?: string; reason?: string }>
-  // openInEditor is set on the desk, where VS Code can open the file.
-  openInEditor?: (ref: PathRef) => void
+  // openOutside is set on the desk, where VS Code or the browser can open
+  // the file.
+  openOutside?: (ref: PathRef, app: OpenApp) => void
   accepts: (ref: PathRef) => boolean
   onClose: () => void
 }
@@ -31,7 +32,7 @@ interface Shown {
 // FileView shows a text file over the conversation: Markdown formatted or
 // as source, other files as numbered, colored lines. It follows links
 // between files, keeps up with edits, and closes with Esc.
-export function FileView({ sessionId, target, dir, read, openInEditor, accepts, onClose }: Props) {
+export function FileView({ sessionId, target, dir, read, openOutside, accepts, onClose }: Props) {
   const [stack, setStack] = useState<PathRef[]>([target])
   const current = stack[stack.length - 1] ?? target
   // loaded is what the last read returned, for the stack entry in key; a
@@ -88,12 +89,13 @@ export function FileView({ sessionId, target, dir, read, openInEditor, accepts, 
       if (t.kind === 'external') window.open(t.href, '_blank', 'noopener,noreferrer')
       else if (t.kind === 'anchor') document.getElementById(headingIdPrefix + t.id)?.scrollIntoView({ block: 'start' })
       else if (t.kind === 'file') {
-        if (openInEditor && wantsEditor(e)) openInEditor(t.ref)
+        if (openOutside && wantsEditor(e)) openOutside(t.ref, 'editor')
+        else if (openOutside && opensInBrowser(t.ref)) openOutside(t.ref, 'browser')
         else if (accepts(t.ref)) go(t.ref)
         else setNote(insideDirNote)
       }
     },
-    [current.path, openInEditor, accepts, go],
+    [current.path, openOutside, accepts, go],
   )
 
   const shown = file?.path ?? current.path
@@ -149,12 +151,23 @@ export function FileView({ sessionId, target, dir, read, openInEditor, accepts, 
             ))}
           </div>
         )}
-        {openInEditor && (
+        {openOutside && isHtml(shown) && (
           <button
             type="button"
             className="link-button"
             onClick={() => {
-              openInEditor({ path: shown, line: current.line })
+              openOutside({ path: shown }, 'browser')
+            }}
+          >
+            Open in browser
+          </button>
+        )}
+        {openOutside && (
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              openOutside({ path: shown, line: current.line }, 'editor')
             }}
           >
             Open in VS Code
@@ -169,12 +182,12 @@ export function FileView({ sessionId, target, dir, read, openInEditor, accepts, 
         {failure ? (
           <div className="file-failure">
             <p>{failure.message}</p>
-            {openInEditor && (failure.reason === 'too_large' || failure.reason === 'binary') && (
+            {openOutside && (failure.reason === 'too_large' || failure.reason === 'binary') && (
               <button
                 type="button"
                 className="secondary"
                 onClick={() => {
-                  openInEditor(current)
+                  openOutside(current, 'editor')
                 }}
               >
                 Open in VS Code

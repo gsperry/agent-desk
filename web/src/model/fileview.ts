@@ -7,6 +7,16 @@ export function isMarkdown(path: string): boolean {
   return /\.(md|markdown|mdx)$/i.test(path)
 }
 
+export function isHtml(path: string): boolean {
+  return /\.html?$/i.test(path)
+}
+
+// opensInBrowser reports a link to an HTML page, which is meant to be read
+// as a page. One that names a line is about its source.
+export function opensInBrowser(ref: PathRef): boolean {
+  return isHtml(ref.path) && ref.line === undefined
+}
+
 // dirname returns the folder part of a path, or '' for a bare name.
 export function dirname(path: string): string {
   const i = path.lastIndexOf('/')
@@ -35,7 +45,9 @@ export type LinkTarget = { kind: 'external'; href: string } | { kind: 'anchor'; 
 
 // linkTarget reads a link in a Markdown file shown from fromPath. Web and
 // mail links stay external, #heading links scroll the document, and other
-// links name a file relative to the document, with #L12 as a line.
+// links name a file relative to the document, with #L12 or :12 as a line.
+// An empty fromPath leaves a relative path as it is, for the session's
+// folder to resolve.
 export function linkTarget(fromPath: string, href: string | undefined): LinkTarget {
   const h = (href ?? '').trim()
   if (!h) return { kind: 'none' }
@@ -45,8 +57,9 @@ export function linkTarget(fromPath: string, href: string | undefined): LinkTarg
   const [beforeHash = '', hash = ''] = h.split('#', 2)
   const pathPart = decodeSafe(beforeHash.split('?', 1)[0] ?? '')
   if (!pathPart) return { kind: 'none' }
-  const path = joinPath(dirname(fromPath), pathPart)
-  const line = /^L(\d+)/.exec(hash)?.[1]
+  const suffix = /^(.+?):(\d+)(?::\d+)?$/.exec(pathPart)
+  const path = joinPath(dirname(fromPath), suffix?.[1] ?? pathPart)
+  const line = /^L(\d+)/.exec(hash)?.[1] ?? suffix?.[2]
   return { kind: 'file', ref: line ? { path, line: Number(line) } : { path } }
 }
 
